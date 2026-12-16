@@ -191,7 +191,7 @@ export const api = {
           onProgress(loaded, total);
         }
       }
-      return new Blob(chunks, { type: response.headers.get('content-type') || '' });
+      return new Blob(chunks as BlobPart[], { type: response.headers.get('content-type') || '' });
     }
     return response.blob();
   },
@@ -266,6 +266,45 @@ export const api = {
     return request(`/search?${searchParams.toString()}`);
   },
   getSearchFilters: () => request('/search/filters'),
+
+  // Circles & Shares
+  getFriends: () => request('/friends'),
+  acceptFriend: (id: number | string) => request(`/friends/${id}/accept`, { method: 'POST' }),
+  deleteFriend: (id: number | string) => request(`/friends/${id}`, { method: 'DELETE' }),
+  getUserProfile: (userId: string) => request(`/users/${userId}`),
+  getUserPublicKey: (userId: string) => request(`/keys/${userId}`),
+  getMessages: (friendId: string) => request(`/messages/${friendId}`),
+  sendMessage: (friendId: string, payload: { encryptedContent: string; iv: string; sharedFileId?: number; maxViews?: number }) =>
+    request(`/messages/${friendId}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  markMessagesRead: (friendId: string) => request(`/messages/${friendId}/read`, { method: 'PUT' }),
+  getShares: () => request('/shares'),
+  uploadShare: (friendId: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('friendId', friendId);
+    return request('/shares/upload', { method: 'POST', body: formData });
+  },
+  shareExistingFile: (fileId: number, friendId: string) =>
+    request('/shares/existing', {
+      method: 'POST',
+      body: JSON.stringify({ fileId, friendId }),
+    }),
+  downloadShare: async (sharedFileId: number) => {
+    const token = await getToken();
+    if (!token) throw new Error('Not authenticated');
+    const res = await fetch(`${API_BASE}/shares/download/${sharedFileId}`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Download failed: ${res.status}`);
+    }
+    return res.blob();
+  },
 };
 
 // --- Toast notifications ---

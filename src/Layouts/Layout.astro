@@ -6,10 +6,21 @@ import AnnouncementBanner from '../components/AnnouncementBanner.tsx';
 interface Props {
   title?: string;
   showNav?: boolean;
+  showFooter?: boolean;
+  hideCirclesFab?: boolean;
+  hideGridRails?: boolean;
+  workspaceShell?: boolean;
   seo?: SEOProps;
 }
 
-const { title, showNav = true, seo: customSeo } = Astro.props as Props
+const {
+  title,
+  showNav = true,
+  showFooter = true,
+  hideGridRails = false,
+  workspaceShell = false,
+  seo: customSeo,
+} = Astro.props as Props
 
 const currentPath = Astro.url.pathname
 const seoProps = { ...customSeo }
@@ -48,6 +59,17 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
 <!doctype html>
 <html lang="en" class="lp-light">
   <head>
+    <script is:inline>
+      (function() {
+        try {
+          var saved = localStorage.getItem('labrepo_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved || (prefersDark ? 'dark' : 'light');
+          document.documentElement.classList.remove('lp-light', 'lp-dark');
+          document.documentElement.classList.add(theme === 'dark' ? 'lp-dark' : 'lp-light');
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -164,12 +186,12 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
   </head>
   <body>
     <!-- Subtle Swiss Structural Guide Rails (1280px frame) -->
-    <div class="swiss-grid-rails" aria-hidden="true"></div>
+    {!hideGridRails && <div class="swiss-grid-rails" aria-hidden="true"></div>}
 
     <script is:inline>
       (function() {
         function updateHeaderBottom() {
-          const header = document.querySelector('.app-header');
+          const header = document.querySelector('.app-topbar') || document.querySelector('.app-header');
           if (header) {
             document.documentElement.style.setProperty('--preview-top', header.getBoundingClientRect().bottom + 'px');
           }
@@ -185,142 +207,119 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
     </script>
     <AnnouncementBanner client:load />
     {showNav && (
-      <header class="app-header">
-        <div class="app-header__inner">
-          <div class="app-header__left">
-            <a href="/dashboard" class="app-header__logo" aria-label="labrepo workspace">
-              <span class="lp-wordmark app-header__logo-text">labrepo</span>
-              <span class="app-header__logo-tag hide-mobile">WORKSPACE</span>
-            </a>
-          </div>
-          
-          <Show when="signed-in">
-            <nav class="app-header__nav hide-mobile">
-              <a href="/dashboard" class:list={["app-header__link", { active: currentPath === '/dashboard' }]}>
-                <i class="bi bi-grid-1x2"></i> Dashboard
-              </a>
-              <a href="/search" class:list={["app-header__link", { active: currentPath === '/search' }]}>
-                <i class="bi bi-search"></i> Search
-              </a>
-              <a href="/recycle-bin" class:list={["app-header__link", { active: currentPath === '/recycle-bin' }]}>
-                <i class="bi bi-trash3"></i> Recycle Bin
-              </a>
-              <a href="/circles" class:list={["app-header__link", { active: currentPath.startsWith('/circles') }]}>
-                <i class="bi bi-people"></i> Circles
-              </a>
-            </nav>
-          </Show>
+      <header class="app-topbar" role="banner">
+        <div class="app-topbar__left">
+          <a href="/dashboard" class:list={["app-topbar__logo", { "hide-mobile": workspaceShell }]} aria-label="labrepo workspace">
+            <span class="lp-wordmark app-topbar__wordmark">labrepo</span>
+            <span class="app-topbar__badge hide-mobile">WORKSPACE</span>
+          </a>
 
-          <div class="app-header__right">
-            {isDev ? (
-              <div style="display: flex; align-items: center; gap: 6px;">
-                {devRole === 'devadmin' ? (
-                  <div class="hawkins-badge" title="Dev Admin">
-                    <i class="bi bi-star-fill"></i> <span class="hide-mobile">DevAdmin</span>
-                  </div>
-                ) : (
-                  <div class="hawkins-badge" title="Test User" style="background: #f4f4f5; color: #3f3f46; border-color: #d4d4d8;">
-                    <i class="bi bi-person" style="color: #52525b;"></i> <span class="hide-mobile">TestUser</span>
-                  </div>
+          {workspaceShell ? (
+            <slot name="topbar-left" />
+          ) : (
+            <Show when="signed-in">
+              <nav class="app-topbar__nav" aria-label="Workspace Navigation">
+                <a href="/dashboard" class:list={["topbar-btn", { "is-active": currentPath === '/dashboard' }]}>
+                  <i class="bi bi-grid-1x2"></i>
+                  <span class="btn-label">Workspace</span>
+                </a>
+                <a href="/circles" class:list={["peers-cta-btn", { "is-active": currentPath.startsWith('/circles') || currentPath.startsWith('/peers') }]} title="Peers Chat">
+                  <span class="peers-live-dot"></span>
+                  <i class="bi bi-chat-square-text-fill"></i>
+                  <span class="btn-label">Peers Chat</span>
+                </a>
+                {isAdmin && (
+                  <a href="/admin" class:list={["topbar-btn", { "is-active": currentPath === '/admin' }]}>
+                    <i class="bi bi-shield-shaded"></i>
+                    <span class="btn-label">Admin</span>
+                  </a>
                 )}
-              </div>
-            ) : (
-              <>
-                <Show when="signed-out">
-                  <SignInButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
-                    <button class="btn btn--dark-utility">Sign In</button>
-                  </SignInButton>
-                  <SignUpButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
-                    <button class="btn btn--primary">Get Started</button>
-                  </SignUpButton>
-                </Show>
-                <Show when="signed-in">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="position: relative; display: flex; align-items: center;">
-                      <UserButton />
-                      {isAdmin && (
-                        <div class="gold-verified-tick" title="Admin">
-                          <i class="bi bi-patch-check-fill"></i>
-                        </div>
-                      )}
-                    </div>
-
-                    <div class="gdrive-topbar-widget group" id="gdrive-topbar-widget" style="display: none;">
-                      <div class="gdrive-topbar-indicator" id="gdrive-topbar-indicator">
-                        <div class="gdrive-signal" id="gdrive-topbar-pulse">
-                          <div class="bar bar-1"></div>
-                          <div class="bar bar-2"></div>
-                          <div class="bar bar-3"></div>
-                        </div>
-                        <svg id="gdrive-topbar-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor">
-                          <path d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/>
-                        </svg>
-                      </div>
-                      <div class="gdrive-topbar-dropdown" id="gdrive-topbar-dropdown">
-                        <div style="margin-bottom: 10px;">
-                          <h4 class="text-body-strong" style="font-size: 13px;">Google Drive BYOS</h4>
-                          <p class="text-caption text-muted" id="gdrive-topbar-status-text" style="font-size: 11px;">Checking...</p>
-                        </div>
-                        <button class="btn btn--sm btn--dark-utility w-full" id="btn-gdrive-topbar-action" style="justify-content: center; min-width: 140px;">
-                          <div class="spinner spinner--sm mr-2" style="display:none; width:14px; height:14px;" id="gdrive-topbar-spinner"></div>
-                          <span id="gdrive-topbar-btn-text">Connect</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </Show>
-              </>
-            )}
-          </div>
+              </nav>
+            </Show>
+          )}
         </div>
 
-        <!-- Mobile nav -->
-        {isDev ? (
-          <nav class="app-header__mobile-nav hide-desktop">
-            <a href="/dashboard" class:list={["app-header__mobile-link", { active: currentPath === '/dashboard' }]}>
-              <span><i class="bi bi-grid-1x2"></i></span><small>Home</small>
-            </a>
-            <a href="/search" class:list={["app-header__mobile-link", { active: currentPath === '/search' }]}>
-              <span><i class="bi bi-search"></i></span><small>Search</small>
-            </a>
-            <a href="/recycle-bin" class:list={["app-header__mobile-link", { active: currentPath === '/recycle-bin' }]}>
-              <span><i class="bi bi-trash3"></i></span><small>Bin</small>
-            </a>
-            <a href="/circles" class:list={["app-header__mobile-link", { active: currentPath.startsWith('/circles') }]}>
-              <span><i class="bi bi-people"></i></span><small>Circles</small>
-            </a>
-          </nav>
-        ) : (
-          <Show when="signed-in">
-            <nav class="app-header__mobile-nav hide-desktop">
-              <a href="/dashboard" class:list={["app-header__mobile-link", { active: currentPath === '/dashboard' }]}>
-                <span><i class="bi bi-grid-1x2"></i></span><small>Home</small>
-              </a>
-              <a href="/search" class:list={["app-header__mobile-link", { active: currentPath === '/search' }]}>
-                <span><i class="bi bi-search"></i></span><small>Search</small>
-              </a>
-              <a href="/recycle-bin" class:list={["app-header__mobile-link", { active: currentPath === '/recycle-bin' }]}>
-                <span><i class="bi bi-trash3"></i></span><small>Bin</small>
-              </a>
-              <a href="/circles" class:list={["app-header__mobile-link", { active: currentPath.startsWith('/circles') }]}>
-                <span><i class="bi bi-people"></i></span><small>Circles</small>
-              </a>
-            </nav>
-          </Show>
-        )}
+        <div class="app-topbar__right">
+          {workspaceShell && <slot name="topbar-actions" />}
+
+          <!-- Unified Theme Toggle -->
+          <button type="button" class="topbar-btn topbar-btn--icon" id="btn-theme-toggle" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+            <i class="bi bi-moon-stars"></i>
+          </button>
+
+          {workspaceShell && (
+            <div class="sync-pill hide-mobile" title="Realtime workspace connection">
+              <span id="sync-status-dot" class="sync-dot"></span>
+              <span id="sync-status-text" class="sync-pill__label">Live</span>
+            </div>
+          )}
+
+          {isDev ? (
+            <div class="topbar-dev-badge" title={devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}>
+              <i class={`bi ${devRole === 'devadmin' ? 'bi-star-fill' : 'bi-person'}`}></i>
+              <span class="hide-mobile">{devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}</span>
+            </div>
+          ) : (
+            <>
+              <Show when="signed-out">
+                <SignInButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
+                  <button class="topbar-btn">Sign In</button>
+                </SignInButton>
+                <SignUpButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
+                  <button class="topbar-btn topbar-btn--primary">Get Started</button>
+                </SignUpButton>
+              </Show>
+              <Show when="signed-in">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <div class="gdrive-topbar-widget group" id="gdrive-topbar-widget" style="display: none;">
+                    <div class="gdrive-topbar-indicator" id="gdrive-topbar-indicator" title="Google Drive BYOS">
+                      <div class="gdrive-signal" id="gdrive-topbar-pulse">
+                        <div class="bar bar-1"></div>
+                        <div class="bar bar-2"></div>
+                        <div class="bar bar-3"></div>
+                      </div>
+                      <svg id="gdrive-topbar-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor">
+                        <path d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/>
+                      </svg>
+                    </div>
+                    <div class="gdrive-topbar-dropdown" id="gdrive-topbar-dropdown">
+                      <div style="margin-bottom: 10px;">
+                        <h4 class="text-body-strong" style="font-size: 13px;">Google Drive BYOS</h4>
+                        <p class="text-caption text-muted" id="gdrive-topbar-status-text" style="font-size: 11px;">Checking...</p>
+                      </div>
+                      <button class="btn btn--sm btn--dark-utility w-full" id="btn-gdrive-topbar-action" style="justify-content: center; min-width: 140px;">
+                        <div class="spinner spinner--sm mr-2" style="display:none; width:14px; height:14px;" id="gdrive-topbar-spinner"></div>
+                        <span id="gdrive-topbar-btn-text">Connect</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="topbar-avatar-wrap">
+                    <UserButton />
+                    {isAdmin && (
+                      <div class="gold-verified-tick" title="Admin">
+                        <i class="bi bi-patch-check-fill"></i>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Show>
+            </>
+          )}
+        </div>
       </header>
     )}
 
-    <main class={showNav ? 'app-main' : 'app-main--full'}>
+    <main class={workspaceShell ? 'app-main--workspace' : (showNav ? 'app-main' : 'app-main--full')}>
       <slot />
     </main>
 
     <!-- Global Footer -->
-    {!currentPath.startsWith('/circles') && (
+    {showFooter && !currentPath.startsWith('/circles') && (
       <footer class="app-footer">
           <div class="container flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div class="flex items-center gap-3">
-              <a href="/" class="lp-wordmark text-base text-[#09090B]">labrepo</a>
+              <a href="/" class="lp-wordmark text-base text-ink">labrepo</a>
               <span class="text-caption text-muted">&copy; 2026 MIT Open Source</span>
             </div>
             <nav aria-label="Footer Navigation">
@@ -350,23 +349,34 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
       import { getOrGenerateKeyPair } from "../scripts/e2e";
       
       document.addEventListener('DOMContentLoaded', () => {
+        const themeBtn = document.getElementById('btn-theme-toggle');
+        function syncThemeIcon() {
+          const isDark = document.documentElement.classList.contains('lp-dark');
+          const icon = themeBtn?.querySelector('i');
+          if (icon) icon.className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
+          themeBtn?.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+        }
+        syncThemeIcon();
+        themeBtn?.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('lp-dark');
+          const next = isDark ? 'light' : 'dark';
+          document.documentElement.classList.remove('lp-light', 'lp-dark');
+          document.documentElement.classList.add(next === 'dark' ? 'lp-dark' : 'lp-light');
+          localStorage.setItem('labrepo_theme', next);
+          syncThemeIcon();
+        });
+
         const widget = document.getElementById('gdrive-topbar-widget');
         
-        if (window.Clerk && window.Clerk.isReady) {
-          initClientSocket();
-          if (window.location.pathname.startsWith('/circles')) {
+        const waitForClerkSession = (attempts = 0) => {
+          if (window.Clerk && window.Clerk.session && window.Clerk.user) {
+            initClientSocket();
             getOrGenerateKeyPair();
+          } else if (attempts < 150) {
+            setTimeout(() => waitForClerkSession(attempts + 1), 100);
           }
-        } else {
-          window.addEventListener('load', () => {
-            setTimeout(() => {
-              initClientSocket();
-              if (window.location.pathname.startsWith('/circles')) {
-                getOrGenerateKeyPair();
-              }
-            }, 1000);
-          });
-        }
+        };
+        waitForClerkSession();
 
         if (!widget) return;
         
@@ -627,11 +637,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
         })();
       </script>
     )}
-    {!currentPath.startsWith('/circles') && (
-      <a href="/circles" class="circles-fab" title="Open Circles">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-      </a>
-    )}
+    <!-- Global Floating Peers Button removed for unified top navigation -->
   </body>
 </html>
 
@@ -652,178 +658,37 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
   @media (min-width: 1280px) {
     .swiss-grid-rails { display: block; }
   }
-
-  .circles-fab {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    width: 48px;
-    height: 48px;
-    border-radius: 0;
-    background: #09090b;
-    border: 1px solid #09090b;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 28px rgba(9, 9, 11, 0.14);
-    z-index: 95;
-    transition: background 150ms ease, border-color 150ms ease;
-  }
-  .circles-fab:hover {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-    color: #ffffff;
-  }
-  
-  @media (max-width: 768px) {
-    .circles-fab {
-      bottom: 16px;
-      right: 16px;
-      width: 44px;
-      height: 44px;
-    }
-  }
 </style>
 
 <style is:global>
   @import '../styles/global.css';
 
-  /* Swiss App Shell */
-  .app-header {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-app-header);
-    background: var(--color-nav-bg);
-    backdrop-filter: blur(12px);
-    padding: 12px 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border-bottom: 1px solid var(--color-divider);
-  }
-
-  .app-header__inner {
-    width: 100%;
-    max-width: 1280px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 20px;
-    height: 100%;
-  }
-
-  .app-header__left {
-    display: flex;
-    align-items: center;
-  }
-
-  .app-header__logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--color-ink);
-  }
-
-  .app-header__logo-text {
-    font-size: 1.3rem;
-    line-height: 1;
-    color: var(--color-ink);
-  }
-
-  .app-header__logo-tag {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--color-muted);
-    border: 1px solid var(--color-divider);
-    background: #ffffff;
-    padding: 2px 6px;
-  }
-
-  .app-header__nav {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .app-header__link {
-    font-family: var(--font-body);
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 12px;
-    border-radius: 0;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--color-ink-muted);
-    text-decoration: none;
-    transition: color var(--transition-fast), background var(--transition-fast);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-  }
-
-  .app-header__link:hover {
-    color: var(--color-ink);
-    background: var(--color-surface-tile);
-  }
-
-  .app-header__link.active {
-    color: #ffffff;
-    background: #09090b;
-  }
-
-  .app-header__right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  /* Mobile nav */
-  .app-header__mobile-nav {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    background: #ffffff;
-    padding: 8px 12px;
-    margin-top: 12px;
-    border-top: 1px solid var(--color-divider);
-  }
-
-  .app-header__mobile-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    min-width: 60px;
-    padding: 5px 10px;
-    border-radius: 0;
-    font-size: 16px;
-    color: var(--color-ink-muted);
-    text-decoration: none;
-    transition: color var(--transition-fast), background var(--transition-fast);
-  }
-
-  .app-header__mobile-link.active {
-    color: #ffffff;
-    background: #09090b;
-  }
-
-  .app-header__mobile-link small { font-size: 10px; font-family: var(--font-mono); }
-
   /* Main content */
   .app-main {
-    min-height: calc(100vh - 58px);
+    min-height: calc(100vh - 52px);
     position: relative;
   }
 
   .app-main--full {
     min-height: 100vh;
     position: relative;
+  }
+
+  .app-main--workspace {
+    height: calc(100dvh - 52px);
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1023px) {
+    .app-main--workspace {
+      height: auto;
+      min-height: calc(100dvh - 52px);
+      overflow: visible;
+    }
   }
 
   body.preview-fullscreen,
@@ -847,7 +712,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
     position: relative;
     z-index: 1;
     padding: 28px 0;
-    background: #ffffff;
+    background: var(--color-surface);
     border-top: 1px solid var(--color-divider);
   }
 
@@ -903,7 +768,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
     transition: background 0.15s, border-color 0.15s;
   }
   .gdrive-topbar-indicator:hover {
-    background: #ffffff;
+    background: var(--color-surface-tile);
     border-color: var(--color-divider);
   }
   .gdrive-signal {
@@ -953,11 +818,10 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
     top: 100%;
     right: 0;
     margin-top: 8px;
-    background: #ffffff;
-    border: 1px solid var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
     padding: 14px;
-    border-radius: 0;
-    box-shadow: 0 14px 36px rgba(9, 9, 11, 0.12);
+    border-radius: 2px;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-4px);

@@ -9,12 +9,12 @@ if (!userId) {
 const { friendId } = Astro.params;
 ---
 
-<Layout title="Circles - Chat">
+<Layout title="Peers - Chat">
   <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
   <div class="chat-layout-wrapper">
     <aside class="chat-sidebar hide-mobile">
       <div class="sidebar-header">
-        <h2 class="sidebar-title">Circles</h2>
+        <h2 class="sidebar-title">Peers</h2>
       </div>
       <nav class="sidebar-nav">
         <a href="/circles" class="nav-item">
@@ -731,32 +731,41 @@ const { friendId } = Astro.params;
           }
       }).catch(console.error);
 
-      initE2E().then(() => {
-        msgsContainer!.innerHTML = ''; // Clear loading
-        return fetchHistory();
-      }).then(() => {
-        connectSSE();
-        msgInput.disabled = false;
-        sendBtn.disabled = false;
-      }).catch((err: any) => {
-        console.error('E2E Init failed:', err);
-        if (err.message === 'Friend_Key_Missing') {
-          msgsContainer!.innerHTML = '<div class="empty-state text-muted">Waiting for friend to join Circles to establish a secure connection...</div>';
-        } else {
-          msgsContainer!.innerHTML = '<div class="empty-state text-error">Failed to establish secure connection.</div>';
-        }
-      });
+      if (!window.crypto?.subtle) {
+        msgsContainer!.innerHTML = '<div class="empty-state text-error">End-to-end encryption requires HTTPS or localhost.</div>';
+        return;
+      }
+
+      const attemptInit = () => {
+        initE2E().then(() => {
+          msgsContainer!.innerHTML = ''; // Clear loading
+          return fetchHistory();
+        }).then(() => {
+          connectSSE();
+          msgInput.disabled = false;
+          sendBtn.disabled = false;
+        }).catch((err: any) => {
+          console.error('E2E Init failed:', err);
+          if (err.message === 'Friend_Key_Missing') {
+            msgsContainer!.innerHTML = '<div class="empty-state text-muted">Waiting for peer to join Peers to establish a secure connection...</div>';
+            setTimeout(attemptInit, 3000);
+          } else {
+            msgsContainer!.innerHTML = '<div class="empty-state text-error">Failed to establish secure connection.</div>';
+          }
+        });
+      };
+      attemptInit();
     }
 
-    if (window.Clerk && window.Clerk.isReady) {
-      startChat();
-      fetchPendingBadge();
-    } else {
-      window.addEventListener('load', () => {
-        setTimeout(startChat, 1000);
-        setTimeout(fetchPendingBadge, 1000);
-      });
-    }
+    const waitForClerkSession = (attempts = 0) => {
+      if (window.Clerk && window.Clerk.session && window.Clerk.user) {
+        startChat();
+        fetchPendingBadge();
+      } else if (attempts < 150) {
+        setTimeout(() => waitForClerkSession(attempts + 1), 100);
+      }
+    };
+    waitForClerkSession();
 
     async function fetchPendingBadge() {
       try {

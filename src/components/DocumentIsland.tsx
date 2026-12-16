@@ -17,7 +17,12 @@ async function loadPdfJs(): Promise<any> {
       const script = document.createElement('script');
       script.src = PDFJS_SCRIPT_URL;
       script.async = true;
+      const timeoutId = setTimeout(() => {
+        pdfJsLoadPromise = null;
+        reject(new Error('PDF viewer load timed out'));
+      }, 8000);
       script.onload = async () => {
+        clearTimeout(timeoutId);
         const lib = (window as any).pdfjsLib;
         if (!lib) {
           reject(new Error('PDF.js failed to initialize'));
@@ -42,6 +47,7 @@ async function loadPdfJs(): Promise<any> {
         resolve(lib);
       };
       script.onerror = () => {
+        clearTimeout(timeoutId);
         pdfJsLoadPromise = null;
         reject(new Error('Failed to load PDF viewer script'));
       };

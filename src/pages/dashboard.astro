@@ -1,5 +1,9 @@
 ---
 import Layout from "../Layouts/Layout.astro";
+import ZoomPan from "../components/ZoomPan.astro";
+import { NotebookIsland } from "../components/NotebookIsland";
+import { DocumentIsland } from "../components/DocumentIsland";
+import "../styles/dashboard-miller.css";
 
 const { userId } = Astro.locals.auth();
 if (!userId) {
@@ -11,1281 +15,667 @@ const env = loadEnv(import.meta.env.MODE, process.cwd(), "");
 const ADMIN_USER_ID = env.ADMIN_USER_ID?.trim() || import.meta.env.ADMIN_USER_ID;
 const CLERK_ADMIN_USER_ID = env.CLERK_ADMIN_USER_ID?.trim() || import.meta.env.CLERK_ADMIN_USER_ID;
 const isAdmin = userId === ADMIN_USER_ID || userId === CLERK_ADMIN_USER_ID;
-const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824', 10) / (1024 * 1024));
+const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824", 10) / (1024 * 1024));
 ---
 
-<Layout title="Dashboard">
-    <div class="container page-content" id="dashboard-page">
-      <!-- Loading state -->
-      <div id="dashboard-loading" class="empty-state">
-        <div class="spinner spinner--lg"></div>
-        <p class="text-muted">Loading your workspace...</p>
+<Layout title="Dashboard" showNav={true} showFooter={false} hideGridRails={true} workspaceShell={true}>
+  <!-- Unified Topbar Left Slot -->
+  <Fragment slot="topbar-left">
+    <!-- Mobile Context Switcher Pill (opens Col 1 Bottom Sheet) -->
+    <button type="button" class="mobile-context-pill" id="mobile-context-pill" aria-label="Switch Session or Subject">
+      <span class="lp-wordmark mobile-context-pill__brand">labrepo</span>
+      <span class="mobile-context-pill__sep">/</span>
+      <span id="mobile-context-label" class="mobile-context-pill__path truncate">Workspace</span>
+      <i class="bi bi-chevron-down"></i>
+    </button>
+
+    <!-- Desktop Quick Search Trigger -->
+    <button type="button" class="topbar-search-trigger hide-mobile-grid" id="btn-topbar-search" title="Search workspace (⌘K / Ctrl+K)">
+      <span class="topbar-search-trigger__left">
+        <i class="bi bi-search"></i>
+        <span class="topbar-search-trigger__label">Search files, subjects, Peers...</span>
+      </span>
+      <kbd class="kbd-chip">⌘K</kbd>
+    </button>
+  </Fragment>
+
+  <!-- Unified Topbar Actions Slot (Desktop Telemetry & Actions) -->
+  <Fragment slot="topbar-actions">
+    <div class="desktop-topbar-actions">
+      <!-- Storage Pill + Distribution Hover Popover -->
+      <div class="storage-pill-wrap" id="storage-pill-wrap">
+        <button type="button" class="storage-pill-btn" id="storage-pill-btn" title="Storage & File Type Distribution">
+          <i class="bi bi-hdd-fill" style="color: var(--color-success);"></i>
+          <span id="storage-used-text">0 B</span>
+          <span class="text-muted">used</span>
+        </button>
+        <div class="storage-popover" role="region" aria-label="File Type Distribution">
+          <div class="storage-popover__title">File Type Distribution</div>
+          <div id="storage-popover-bar" class="dist-bar"></div>
+          <div id="storage-popover-legend" class="dist-legend"></div>
+          <p id="storage-popover-empty" class="font-mono text-caption text-muted" style="display: none;">No files uploaded yet.</p>
+        </div>
       </div>
 
-      <!-- Dashboard content (hidden until loaded) -->
-      <div id="dashboard-content" style="display: none;">
-        <div class="dashboard-frame">
-          <aside class="dashboard-sidebar" aria-label="Workspace navigation">
-            <p class="dashboard-sidebar__label">Workspace</p>
-            <a class="dashboard-sidebar__link active" href="/dashboard"><i class="bi bi-grid-1x2"></i> Overview</a>
-            <a class="dashboard-sidebar__link" href="/dashboard"><i class="bi bi-folder2"></i> Sessions</a>
-            <a class="dashboard-sidebar__link" href="/search"><i class="bi bi-search"></i> Search</a>
-            <a class="dashboard-sidebar__link" href="/recycle-bin"><i class="bi bi-trash3"></i> Recycle Bin</a>
-          </aside>
-          <div class="dashboard-main">
-            <!-- Suspension Banner -->
-            <div id="suspension-banner" class="store-utility-card" style="display: none; background: #fef2f2; border-color: #dc2626; margin-bottom: var(--space-6);">
-              <div class="flex items-start gap-4">
-                <div class="text-hero" style="color: var(--color-danger); font-size: 1.5rem;"><i class="bi bi-exclamation-triangle-fill"></i></div>
-                <div>
-                  <h3 class="text-body-strong" style="color: var(--color-danger); margin-bottom: 4px;">Account suspended</h3>
-                  <p class="text-caption text-muted" style="margin-bottom: 8px;">Your ability to upload files has been suspended by an administrator.</p>
-                  <p class="text-caption" style="margin-bottom: 12px; font-weight: 500;">Reason: <span id="suspension-reason-text">No reason provided.</span></p>
-                  <p class="text-caption text-muted">If you believe this is an error, please contact support at <a href="mailto:support@labrepo.edu" class="text-link">support@labrepo.edu</a> with your user ID: <code id="suspension-user-id" style="background: #ffffff; border: 1px solid var(--color-divider); padding: 2px 6px;"></code>.</p>
-                </div>
-              </div>
-            </div>
+      {isAdmin && (
+        <a href="/admin" class="topbar-btn" title="Open Admin Panel">
+          <i class="bi bi-shield-shaded"></i>
+          <span>Open Admin</span>
+        </a>
+      )}
 
-            <!-- Page header -->
-            <div class="page-header flex items-center justify-between">
-              <div>
-                <p class="dashboard-kicker hide-mobile">Your workspace</p>
-                <h1 class="text-display-lg hide-mobile">Your coursework, sorted.</h1>
-                <h1 class="text-display-lg hide-desktop">Dashboard</h1>
-                <p class="text-muted" id="stats-line">Your lab work repository</p>
-              </div>
-              <div class="flex gap-3 flex-wrap dashboard-actions items-center">
-            <div id="storage-pill" class="btn btn--dark-utility" style="display: none; cursor: default;">
-              <i class="bi bi-hdd-fill" style="color: #047857;"></i> <span id="storage-used-text" style="font-weight: 600;">0 B</span> <span style="color: var(--color-muted); font-weight: normal;">used</span>
-            </div>
-              {isAdmin && (
-                <a href="/admin" class="btn btn--dark-utility border-[#09090b] text-[#09090b] hover:bg-[#09090b] hover:text-white transition-colors" title="Open Admin Panel">
-                  <i class="bi bi-shield-shaded"></i> Open Admin
-                </a>
-              )}
-            <button
-              class="btn btn--secondary-pill"
-              id="btn-download-all"
-              title="Download everything"
-            >
-              <i class="bi bi-download"></i> Backup All
-            </button>
-            <button class="btn btn--primary" id="btn-quick-upload">
-              <i class="bi bi-cloud-arrow-up"></i> Upload
-            </button>
-            <button class="btn btn--secondary-pill" id="btn-new-session">
+      <button type="button" class="topbar-btn" id="btn-backup-all" title="Backup All Coursework (ZIP)">
+        <i class="bi bi-download"></i>
+        <span>Backup All</span>
+      </button>
+
+      <button type="button" class="topbar-btn" id="btn-new-session" title="Create New Academic Session">
+        <i class="bi bi-plus-lg"></i>
+        <span>New Session</span>
+      </button>
+
+      <button type="button" class="topbar-btn topbar-btn--primary" id="btn-topbar-upload" title="Upload Files">
+        <i class="bi bi-cloud-arrow-up"></i>
+        <span>Upload</span>
+      </button>
+
+      <div class="topbar-divider-v"></div>
+    </div>
+  </Fragment>
+
+  <!-- Loading Screen -->
+  <div id="workspace-loading" class="workspace-loading">
+    <div class="spinner"></div>
+    <p class="font-mono text-caption text-muted">INITIALIZING WORKSPACE...</p>
+  </div>
+
+  <!-- 3-Column Swiss Miller Grid Shell -->
+  <div id="workspace-shell" class="workspace-shell" style="display: none;">
+    <!-- Mobile Sheet Backdrop (Column 1 Context Sheet) -->
+    <div id="col1-backdrop" class="sheet-backdrop"></div>
+
+    <!-- Main 3-Column Swiss Miller Grid -->
+    <div id="miller-grid" class="miller-grid">
+      <!-- Column 1: Desktop Navigation Rail & Mobile Context Bottom Sheet -->
+      <aside id="miller-col-1" class="miller-col-1" aria-label="Coursework Navigation">
+        <!-- Mobile Sheet Drag Handle & Header -->
+        <div class="sheet-handle-bar mobile-only-flex" id="col1-sheet-handle">
+          <div class="sheet-handle-pill"></div>
+        </div>
+        <div class="mobile-sheet-head mobile-only-flex">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-caption font-bold" style="letter-spacing: 0.08em; text-transform: uppercase;">Workspace</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="topbar-btn" id="btn-mobile-new-session">
               <i class="bi bi-plus-lg"></i> New Session
             </button>
+            <button type="button" class="swiss-mini-btn" id="col1-sheet-close" aria-label="Close Workspace Sheet" style="min-width: 34px; height: 34px;">
+              <i class="bi bi-x-lg"></i>
+            </button>
           </div>
         </div>
 
-            <div class="dashboard-stats" aria-label="Repository statistics">
-              <article><strong id="stat-sessions">0</strong><span>Sessions</span></article>
-              <article><strong id="stat-subjects">0</strong><span>Subjects</span></article>
-              <article><strong id="stat-files">0</strong><span>Files</span></article>
-            </div>
-
-
-
-
-        <!-- Sessions grid -->
-        <div
-          id="sessions-grid"
-          class="grid grid-cols-1 md:grid-cols-3 gap-6"
-          style="margin-top: var(--space-12);"
-        >
+        <div class="rail-section-head hide-mobile-grid">
+          <span>Academic Sessions</span>
+          <div class="flex items-center gap-1">
+            <button type="button" class="swiss-mini-btn" id="btn-rail-search" title="Search (⌘K)">
+              <i class="bi bi-search"></i>
+            </button>
+            <button type="button" class="swiss-mini-btn" id="btn-rail-new-session" title="New Session">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
         </div>
 
-        <!-- Language Bar (GitHub-style) -->
-        <div class="lang-bar-widget" id="lang-bar-widget" style="display: none;">
-          <h3 class="lang-bar-title">File Type Distribution</h3>
-          <div class="lang-bar" id="lang-bar"></div>
-          <div class="lang-legend" id="lang-legend"></div>
+        <div id="rail-sessions-tree" class="rail-tree-scroll"></div>
+
+        <!-- Mobile Storage Telemetry Card inside Context Sheet -->
+        <div class="mobile-sheet-telemetry mobile-only-block">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-caption text-muted" style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px;">Storage Telemetry</span>
+            <span id="mobile-storage-used-text" class="font-mono text-caption font-bold">0 B used</span>
+          </div>
+          <div id="mobile-dist-bar" class="dist-bar"></div>
+          <div id="mobile-dist-legend" class="dist-legend"></div>
         </div>
 
-        <!-- Empty state -->
-        <div id="sessions-empty" class="empty-state" style="display: none;">
-          <div class="empty-state__icon text-hero text-muted mb-4"><i class="bi bi-calendar3"></i></div>
-          <h3 class="text-display-lg mb-2">No academic sessions yet</h3>
-          <p class="text-lead text-muted mb-8">
-            Create your first academic session to start organizing your lab work.
-          </p>
-          <button class="btn btn--primary" id="btn-empty-new-session">
-            Create Academic Session
+        <!-- Mobile Workspace Utilities Row inside Context Sheet -->
+        <div class="mobile-sheet-utilities mobile-only-grid">
+          <button type="button" class="mobile-util-tile" id="mobile-util-recycle">
+            <i class="bi bi-trash3"></i>
+            <span>Recycle Bin</span>
+            <span id="mobile-recycle-count" class="swiss-count-badge">0</span>
+          </button>
+          <button type="button" class="mobile-util-tile" id="mobile-util-backup">
+            <i class="bi bi-download"></i>
+            <span>Backup All</span>
+          </button>
+          {isAdmin && (
+            <a href="/admin" class="mobile-util-tile">
+              <i class="bi bi-shield-shaded"></i>
+              <span>Open Admin</span>
+            </a>
+          )}
+        </div>
+
+        <!-- Desktop: Dedicated Communication / Peers Section -->
+        <div class="rail-divider-section hide-mobile-grid">
+          <div class="rail-divider-label">Communication / Peers</div>
+          <button type="button" class="peers-cta-btn rail-peers-cta" id="rail-circles-btn">
+            <span class="flex items-center gap-2">
+              <span class="peers-live-dot"></span>
+              <i class="bi bi-chat-square-text-fill"></i>
+              <span>Peers Chat</span>
+            </span>
+            <span class="flex items-center gap-1">
+              <span id="rail-circles-badge" class="swiss-count-badge swiss-count-badge--light" style="display: none;">0</span>
+              <i class="bi bi-arrow-right-short peers-arrow"></i>
+            </span>
           </button>
         </div>
+
+        <!-- Desktop: Recycle Bin Pinned at Bottom -->
+        <div class="rail-bottom-utilities hide-mobile-grid">
+          <button type="button" class="rail-util-btn" id="rail-recycle-btn">
+            <span class="rail-util-btn__left">
+              <i class="bi bi-trash3"></i>
+              <span>Recycle Bin</span>
+            </span>
+            <span id="rail-recycle-count" class="swiss-count-badge">0</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Column 2: Active Work Stream & Inline Dropzone -->
+      <section id="miller-col-2" class="miller-col-2" aria-label="Active Coursework Stream">
+        <!-- Mobile Horizontal Subject Pills + ZIP Strip -->
+        <div id="mobile-subject-bar" class="mobile-subject-bar">
+          <div id="mobile-subject-pills" class="mobile-subject-pills" role="tablist" aria-label="Subject filter"></div>
+          <button type="button" id="mobile-zip-btn" class="mobile-zip-btn" title="Download Subject ZIP">
+            <i class="bi bi-file-earmark-zip"></i>
+            <span>ZIP</span>
+          </button>
+        </div>
+
+        <!-- Desktop Context Header -->
+        <div class="col2-header hide-mobile-grid">
+          <div class="col2-header-left">
+            <div>
+              <div id="col2-path" class="col2-path truncate">Workspace</div>
+              <div id="col2-meta" class="col2-meta font-mono">Loading...</div>
+            </div>
+          </div>
+          <div class="col2-header-actions">
+            <button type="button" class="topbar-btn" id="col2-new-work" title="Create Named Work Entry">
+              <i class="bi bi-folder-plus"></i>
+              <span>New Work</span>
+            </button>
+            <button type="button" class="topbar-btn" id="col2-download-zip" title="Download Subject ZIP">
+              <i class="bi bi-file-earmark-zip"></i>
+              <span>Download ZIP</span>
+            </button>
+            <button type="button" class="topbar-btn" id="col2-show-inspector" style="display: none;" title="Show Inspector Pane">
+              <i class="bi bi-layout-sidebar-reverse"></i>
+              <span>Inspector</span>
+            </button>
           </div>
         </div>
+
+        <!-- Mobile Stream Subheader (shown for Recycle Bin or All Files summary) -->
+        <div id="mobile-stream-banner" class="mobile-stream-banner" style="display: none;">
+          <span id="mobile-stream-banner-title" class="font-mono text-caption font-bold"></span>
+          <button type="button" id="mobile-stream-banner-back" class="swiss-mini-btn">Back to Work</button>
+        </div>
+
+        <!-- Suspension Banner -->
+        <div id="suspension-banner" class="suspension-strip">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>
+            <strong>Uploads suspended:</strong>
+            <span id="suspension-reason-text">Account upload privileges are restricted.</span>
+          </div>
+        </div>
+
+        <!-- Persistent Inline Upload Strip (Desktop) -->
+        <div id="inline-dropzone" class="inline-dropzone hide-mobile-grid" role="button" tabindex="0">
+          <div class="inline-dropzone__left">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <span class="truncate">
+              Drop files here to upload directly to <span id="inline-dropzone-path" class="inline-dropzone__path">Subject</span> — or click to browse
+            </span>
+          </div>
+          <span class="kbd-chip">MAX {maxUploadSizeMb}MB</span>
+          <input type="file" id="inline-file-input" multiple style="display: none;" />
+        </div>
+
+        <!-- Inline Upload Progress -->
+        <div id="inline-upload-progress" class="inline-upload-progress" style="display: none;">
+          <div class="progress-track">
+            <div id="inline-upload-bar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="inline-upload-text" class="font-mono text-caption text-muted">Uploading...</div>
+        </div>
+
+        <!-- Scrollable Date-Grouped File Stream OR Recycle Bin -->
+        <div class="col2-scroll">
+          <div id="col2-file-stream"></div>
+          <div id="col2-recycle-stream" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- Column 3: Instant Inspector (Desktop Pane & Mobile Bottom Sheet) -->
+      <div id="col3-backdrop" class="sheet-backdrop"></div>
+      <aside id="miller-col-3" class="miller-col-3" aria-label="File Inspector & Preview">
+        <!-- Mobile Swipe-Down Handle -->
+        <div class="sheet-handle-bar mobile-only-flex" id="col3-sheet-handle">
+          <div class="sheet-handle-pill"></div>
+        </div>
+
+        <!-- Overview Mode (Desktop Idle State) -->
+        <div id="inspector-overview" class="inspector-pane">
+          <div class="inspector-header">
+            <span class="inspector-header__title">Workspace Overview</span>
+            <button type="button" class="swiss-mini-btn" id="inspector-collapse" title="Collapse Inspector">
+              <i class="bi bi-chevron-bar-right"></i>
+            </button>
+          </div>
+
+          <div class="inspector-overview-scroll">
+            <div class="ov-stats-grid">
+              <div class="ov-stat-cell">
+                <strong id="ov-stat-sessions">00</strong>
+                <span>Sessions</span>
+              </div>
+              <div class="ov-stat-cell">
+                <strong id="ov-stat-subjects">00</strong>
+                <span>Subjects</span>
+              </div>
+              <div class="ov-stat-cell">
+                <strong id="ov-stat-files">00</strong>
+                <span>Files</span>
+              </div>
+              <div class="ov-stat-cell">
+                <strong id="ov-stat-storage">0 B</strong>
+                <span>Storage Used</span>
+              </div>
+            </div>
+
+            <div id="ov-dist-wrap" class="ov-card">
+              <div class="ov-card-title">File Type Distribution</div>
+              <div id="ov-dist-bar" class="dist-bar"></div>
+              <div id="ov-dist-legend" class="dist-legend"></div>
+            </div>
+
+            <div class="ov-card">
+              <div class="ov-card-title">Recent Uploads</div>
+              <div id="ov-recent-list" class="ov-recent-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Mode (File Selected) -->
+        <div id="inspector-preview" class="inspector-pane" style="display: none;">
+          <div class="inspector-file-head">
+            <div class="inspector-file-top">
+              <div id="inspector-path" class="inspector-path font-mono">2026 / DSA</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="swiss-mini-btn hide-mobile-grid" id="inspector-save-shared" style="display: none;" title="Save to Coursework">
+                  <i class="bi bi-folder-plus"></i> Save
+                </button>
+                <button type="button" class="swiss-mini-btn hide-mobile-grid" id="inspector-send-peers-top" title="Send to Peers">
+                  <i class="bi bi-send"></i>
+                </button>
+                <button type="button" class="swiss-mini-btn" id="inspector-fullscreen" title="Open Fullscreen">
+                  <i class="bi bi-arrows-angle-expand"></i>
+                </button>
+                <button type="button" class="swiss-mini-btn hide-mobile-grid" id="inspector-download" title="Download">
+                  <i class="bi bi-download"></i>
+                </button>
+                <button type="button" class="swiss-mini-btn swiss-mini-btn--danger hide-mobile-grid" id="inspector-delete" title="Delete">
+                  <i class="bi bi-trash3"></i>
+                </button>
+                <button type="button" class="swiss-mini-btn hide-mobile-grid" id="inspector-close-file" title="Close Preview">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+                <button type="button" class="swiss-mini-btn mobile-only-flex" id="inspector-mobile-close" title="Close Preview" style="min-width: 34px; height: 34px;">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+            <div class="inspector-file-title-row">
+              <i id="inspector-file-icon" class="bi bi-file-earmark-text text-muted"></i>
+              <h3 id="inspector-filename" class="inspector-filename truncate">filename</h3>
+              <span id="inspector-meta" class="inspector-meta font-mono"></span>
+            </div>
+          </div>
+
+          <div class="inspector-body">
+            <div id="inspector-default-content" class="w-full h-full"></div>
+
+            <ZoomPan id="inspector-zoom-container" class="hidden absolute inset-0">
+              <div id="inspector-zoom-slot-content" class="w-full h-full flex items-center justify-center"></div>
+            </ZoomPan>
+
+            <div id="inspector-notebook-container" class="hidden w-full h-full overflow-y-auto">
+              <NotebookIsland client:load />
+            </div>
+
+            <div id="inspector-document-container" class="hidden w-full h-full overflow-hidden">
+              <DocumentIsland client:load />
+            </div>
+
+            <div id="inspector-video-container" class="hidden w-full h-full"></div>
+          </div>
+
+          <!-- Mobile Sticky Bottom Action Bar -->
+          <div class="inspector-sticky-bar mobile-only-flex" id="inspector-sticky-bar">
+            <button type="button" class="inspector-bar-btn" id="inspector-bar-download">
+              <i class="bi bi-download"></i>
+              <span>Download</span>
+            </button>
+            <button type="button" class="inspector-bar-btn inspector-bar-btn--peers" id="inspector-bar-send-peers">
+              <i class="bi bi-send"></i>
+              <span>Send to Peers</span>
+            </button>
+            <button type="button" class="inspector-bar-btn inspector-bar-btn--peers" id="inspector-bar-save-shared" style="display: none;">
+              <i class="bi bi-folder-plus"></i>
+              <span>Save</span>
+            </button>
+            <button type="button" class="inspector-bar-btn inspector-bar-btn--danger" id="inspector-bar-delete">
+              <i class="bi bi-trash3"></i>
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Desktop Slim Footer -->
+    <footer class="workspace-footer hide-mobile-grid">
+      <div class="flex items-center gap-3">
+        <a href="/" class="lp-wordmark text-ink" style="font-size: 0.95rem;">labrepo</a>
+        <span class="font-mono" style="font-size: 11px;">&copy; 2026 MIT Open Source</span>
+      </div>
+      <nav aria-label="Footer Navigation">
+        <ul class="workspace-footer-links">
+          <li><a href="/">Home</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/security-and-moderation">Security</a></li>
+          <li><a href="/status">Status</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="https://github.com/csxtausif/labrepo" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Mobile Persistent Thumb-Zone Bottom Dock (4 Core Tabs) -->
+  <nav id="mobile-bottom-dock" class="mobile-bottom-dock" aria-label="Primary Mobile Navigation">
+    <button type="button" class="dock-tab is-active" id="dock-tab-work" data-tab="work">
+      <i class="bi bi-folder2-open"></i>
+      <span>Work</span>
+    </button>
+    <button type="button" class="dock-tab" id="dock-tab-search" data-tab="search">
+      <i class="bi bi-search"></i>
+      <span>Search</span>
+    </button>
+    <button type="button" class="dock-tab dock-tab--upload" id="dock-tab-upload" data-tab="upload">
+      <i class="bi bi-cloud-arrow-up-fill"></i>
+      <span>Upload</span>
+    </button>
+    <button type="button" class="dock-tab dock-tab--peers" id="dock-tab-peers" data-tab="peers">
+      <div class="dock-icon-wrap">
+        <i class="bi bi-chat-square-text-fill"></i>
+        <span id="dock-peers-badge" class="dock-badge" style="display: none;">0</span>
+      </div>
+      <span>Peers</span>
+    </button>
+  </nav>
+
+  <!-- Peers Slide-Over Drawer (Desktop) / Dedicated Mobile Peers Tab View -->
+  <div id="circles-drawer-backdrop" class="circles-drawer-backdrop"></div>
+  <aside id="circles-drawer" class="circles-drawer" aria-label="Peers Chat">
+    <div class="circles-drawer-head">
+      <div class="flex items-center gap-2">
+        <span class="peers-live-dot" style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+        <strong style="font-size: 13px;">Peers Chat</strong>
+        <span class="font-mono text-caption text-muted">E2EE</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/circles" class="swiss-mini-btn" title="Manage Friends & Discover" style="text-decoration: none; height: 28px; padding: 0 8px;">
+          Manage ↗
+        </a>
+        <button type="button" class="swiss-mini-btn hide-mobile-grid" id="circles-drawer-close" aria-label="Close Peers" style="height: 28px; width: 28px;">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
     </div>
 
-    <!-- Quick Upload Modal -->
-    <div id="quick-upload-modal" class="modal-overlay" style="display: none;">
-      <div class="modal" style="max-width: 560px;">
-        <h3 class="text-body-strong mb-2">Quick Upload</h3>
-        <p class="text-caption text-muted mb-6">Upload files directly to an existing or new subject.</p>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label class="text-caption text-muted block mb-2">Session</label>
-            <div class="searchable-select" id="upload-session-select">
-              <input type="hidden" id="upload-session-value" value="" />
-              <div class="searchable-select__trigger" tabindex="0">
-                <span class="searchable-select__text">Select a session...</span>
-                <i class="bi bi-chevron-down"></i>
-              </div>
-              <div class="searchable-select__dropdown">
-                <div class="searchable-select__search-wrapper">
-                  <i class="bi bi-search"></i>
-                  <input type="text" class="searchable-select__search" placeholder="Search sessions..." autocomplete="off" />
-                </div>
-                <div class="searchable-select__options"></div>
-              </div>
-            </div>
-          </div>
-          <div>
-            <label class="text-caption text-muted block mb-2">Subject</label>
-            <div class="searchable-select disabled" id="upload-subject-select">
-              <input type="hidden" id="upload-subject-value" value="" />
-              <div class="searchable-select__trigger" tabindex="0">
-                <span class="searchable-select__text">Select a subject...</span>
-                <i class="bi bi-chevron-down"></i>
-              </div>
-              <div class="searchable-select__dropdown">
-                <div class="searchable-select__search-wrapper">
-                  <i class="bi bi-search"></i>
-                  <input type="text" class="searchable-select__search" placeholder="Search subjects..." autocomplete="off" />
-                </div>
-                <div class="searchable-select__options"></div>
-              </div>
-            </div>
+    <div class="circles-drawer-body">
+      <div id="circles-friends-view" class="circles-friends-view">
+        <div id="circles-drawer-pending-wrap" style="display: none;">
+          <div class="rail-divider-label" style="padding: 8px 14px 4px;">Pending Requests</div>
+          <ul id="circles-drawer-pending" class="circles-list-scroll" style="flex: 0 0 auto;"></ul>
+        </div>
+        <div class="rail-divider-label" style="padding: 10px 14px 4px;">Connected Peers</div>
+        <ul id="circles-drawer-friends" class="circles-list-scroll"></ul>
+      </div>
+
+      <div id="circles-thread-view" class="circles-thread-view" style="display: none;">
+        <div class="circles-thread-head">
+          <button type="button" class="swiss-mini-btn" id="circles-thread-back" title="Back to Peers" style="min-width: 32px; height: 32px;">
+            <i class="bi bi-arrow-left"></i>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div id="circles-thread-name" class="truncate" style="font-size: 13px; font-weight: 700;">Peer</div>
+            <div id="circles-thread-status" class="font-mono" style="font-size: 10px; color: var(--color-success);">E2EE ENCRYPTED</div>
           </div>
         </div>
 
-        <div id="new-subject-wrapper" style="display: none;" class="mb-4">
-          <label class="text-caption text-muted block mb-2">New Subject Name</label>
-          <input type="text" class="input" id="new-subject-input" placeholder="e.g. Biology 101" autocomplete="off" />
+        <div id="circles-drawer-messages" class="circles-messages-scroll"></div>
+
+        <form id="circles-chat-form" class="circles-chat-form">
+          <button type="button" class="swiss-mini-btn" id="circles-attach-btn" title="Share File" style="min-width: 36px; height: 36px;">
+            <i class="bi bi-paperclip"></i>
+          </button>
+          <button type="button" class="swiss-mini-btn" id="circles-view-twice-btn" title="View Twice Mode" style="min-width: 36px; height: 36px;">
+            2x
+          </button>
+          <input type="file" id="circles-file-input" multiple style="display: none;" />
+          <input type="text" id="circles-msg-input" class="circles-chat-input" placeholder="Encrypted message..." autocomplete="off" disabled />
+          <button type="submit" id="circles-send-btn" class="topbar-btn topbar-btn--primary" disabled style="height: 36px; min-width: 40px; justify-content: center;">
+            <i class="bi bi-send"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Global Fuzzy Search Overlay (Backdrop-Blur Modal) -->
+  <div id="search-overlay" class="search-overlay" role="dialog" aria-modal="true" aria-label="Global Fuzzy Search">
+    <div id="search-overlay-modal" class="search-modal">
+      <div class="gs-input-bar">
+        <i class="bi bi-search"></i>
+        <input type="text" id="global-search-input" class="gs-input" placeholder="Fuzzy search filenames, subjects, sessions, dates, Peers..." autocomplete="off" />
+        <button type="button" class="swiss-mini-btn" id="global-search-close" title="Close (Esc)" style="height: 30px; padding: 0 8px;">ESC</button>
+      </div>
+
+      <div class="gs-controls-bar">
+        <div class="gs-scope-chips">
+          <button type="button" class="search-scope-chip is-active" data-scope="all">All</button>
+          <button type="button" class="search-scope-chip" data-scope="coursework">Coursework</button>
+          <button type="button" class="search-scope-chip" data-scope="circles">Peers</button>
+          <button type="button" class="search-scope-chip" data-scope="recycle">Recycle Bin</button>
         </div>
 
-        <label class="text-caption text-muted block mb-2">Work Title (optional)</label>
-        <input type="text" class="input" id="upload-work-title" autocomplete="off" />
-        <p class="text-caption text-muted mt-2 mb-6">
-          Leave empty to use today's date.
-        </p>
+        <div class="gs-selects">
+          <select id="gs-filter-session" class="gs-select hide-mobile-grid" aria-label="Filter by session">
+            <option value="">All sessions</option>
+          </select>
+          <select id="gs-filter-subject" class="gs-select hide-mobile-grid" aria-label="Filter by subject">
+            <option value="">All subjects</option>
+          </select>
+          <select id="gs-filter-ext" class="gs-select" aria-label="Filter by file type">
+            <option value="">All types</option>
+          </select>
+          <select id="gs-filter-sort" class="gs-select" aria-label="Sort order">
+            <option value="relevance">Relevance</option>
+            <option value="newest">Newest</option>
+            <option value="largest">Largest</option>
+            <option value="a-z">A–Z</option>
+          </select>
+        </div>
+      </div>
 
+      <div id="global-search-results" class="gs-results" role="listbox"></div>
+
+      <div class="gs-footer">
+        <span id="global-search-count">0 matches</span>
+        <span class="hide-mobile-grid">↑↓ navigate · ↵ open in Miller Grid · ESC close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal / Bottom Sheet: Quick Upload / Save from Peers -->
+  <div id="quick-upload-modal" class="modal-overlay upload-sheet-overlay" style="display: none;">
+    <div id="quick-upload-sheet" class="modal upload-sheet-card" style="max-width: 520px;">
+      <div class="sheet-handle-bar mobile-only-flex" id="qu-sheet-handle" style="margin: -14px -18px 10px;">
+        <div class="sheet-handle-pill"></div>
+      </div>
+      <div class="flex items-start justify-between gap-2 mb-4">
         <div>
-          <label class="text-caption text-muted block mb-2">Files</label>
-          <div class="drop-zone" id="upload-drop-zone">
-            <div class="text-display-lg text-muted mb-2"><i class="bi bi-folder2-open"></i></div>
-            <p class="text-body-strong mb-1">
-              Drag & drop files here, or click to browse
-            </p>
-            <p class="text-caption text-muted">
-              Max {maxUploadSizeMb} MB total
-            </p>
-            <input type="file" id="upload-file-input" multiple style="display: none;" />
-          </div>
-          <div id="upload-selected-files" class="mt-4" style="max-height: 240px; overflow-y: auto; overflow-x: hidden; padding-right: 8px;"></div>
+          <h3 id="quick-upload-modal-title" class="text-body-strong mb-1">Upload Coursework</h3>
+          <p id="quick-upload-modal-sub" class="text-caption text-muted">Upload directly to any session and subject.</p>
         </div>
+        <button type="button" class="swiss-mini-btn" id="qu-close-x" aria-label="Close" style="min-width: 32px; height: 32px;">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
 
-        <!-- Upload progress -->
-        <div id="quick-upload-progress" style="display: none;" class="mt-4">
-          <div class="flex flex-col items-center justify-center">
-            <div class="relative w-8 h-8">
-              <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                <!-- Background Circle -->
-                <circle cx="18" cy="18" r="16" fill="none" class="stroke-current text-zinc-200" stroke-width="3.5"></circle>
-                <!-- Progress Circle -->
-                <circle id="quick-progress-circle" cx="18" cy="18" r="16" fill="none" class="stroke-current text-primary" stroke-width="3.5" stroke-dasharray="100" stroke-dashoffset="100" stroke-linecap="round" style="transition: stroke-dashoffset 0.2s ease;"></circle>
-              </svg>
-            </div>
-            <p id="quick-upload-status" class="text-body-strong mt-3 mb-1">Uploading...</p>
-            <p id="quick-upload-stats" class="text-caption text-muted tracking-wide font-mono"></p>
-          </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="font-mono text-caption text-muted block mb-1">Session</label>
+          <select id="qu-session-select" class="input"></select>
         </div>
-
-        <div class="flex justify-between gap-4 mt-8">
-          <button class="btn btn--ghost" id="quick-upload-cancel">Cancel</button>
-          <button class="btn btn--primary" id="quick-upload-save">Upload</button>
+        <div>
+          <label class="font-mono text-caption text-muted block mb-1">Subject</label>
+          <select id="qu-subject-select" class="input"></select>
         </div>
       </div>
-    </div>
 
-    <!-- New Session Modal -->
-    <div id="session-modal" class="modal-overlay" style="display: none;">
-      <div class="modal">
-        <h3 class="text-body-strong mb-2" id="modal-title">New Academic Session</h3>
-        <p class="text-caption text-muted mb-6">
-          Enter a name for your academic session (e.g., 2026–2027).
-        </p>
-        <input
-          type="text"
-          class="input"
-          id="session-name-input"
-          placeholder="2026–2027"
-          autocomplete="off"
-        />
+      <div id="qu-new-subject-wrap" class="mb-4" style="display: none;">
+        <label class="font-mono text-caption text-muted block mb-1">New Subject Name</label>
+        <input type="text" id="qu-new-subject-input" class="input" placeholder="e.g., Operating Systems" autocomplete="off" />
+      </div>
 
-        <div style="margin-top: var(--space-4);">
-          <label
-            class="flex items-center gap-2 text-caption"
-            style="cursor: pointer;"
-          >
-            <input
-              type="checkbox"
-              id="auto-delete-check"
-            />
-            Auto-delete after session ends
-          </label>
-          <div
-            id="auto-delete-date-wrapper"
-            style="display: none; margin-top: var(--space-3);"
-          >
-            <input type="date" class="input" id="auto-delete-date" />
-            <p class="text-caption text-muted mt-2">
-              Content will be moved to recycle bin on this date.
-            </p>
-          </div>
+      <div class="mb-4">
+        <label class="font-mono text-caption text-muted block mb-1">Work Date / Title (optional)</label>
+        <input type="text" id="qu-work-title" class="input" autocomplete="off" />
+      </div>
+
+      <div id="qu-files-section">
+        <div id="qu-dropzone" class="drop-zone" style="padding: 18px;">
+          <p class="text-body-strong mb-1">Tap to pick files or drop here</p>
+          <p class="font-mono text-caption text-muted">Max {maxUploadSizeMb} MB total</p>
+          <input type="file" id="qu-file-input" multiple style="display: none;" />
         </div>
+        <div id="qu-selected-files" class="mt-3" style="max-height: 160px; overflow-y: auto;"></div>
+      </div>
 
-        <div class="flex justify-between gap-4 mt-8">
-          <button class="btn btn--ghost" id="modal-cancel">Cancel</button>
-          <button class="btn btn--primary" id="modal-save">Create Session</button>
+      <div id="qu-upload-progress" class="mt-4" style="display: none;">
+        <div class="progress-track">
+          <div id="qu-progress-bar" class="progress-fill" style="width: 0%;"></div>
         </div>
+        <p id="qu-progress-text" class="font-mono text-caption text-muted"></p>
+      </div>
+
+      <div class="flex justify-between gap-4 mt-6">
+        <button type="button" class="btn btn--ghost" id="qu-cancel-btn" style="min-height: 44px;">Cancel</button>
+        <button type="button" class="btn btn--primary" id="qu-save-btn" style="min-height: 44px;">Upload</button>
       </div>
     </div>
+  </div>
 
-    <!-- Rename Modal -->
-    <div id="rename-modal" class="modal-overlay" style="display: none;">
-      <div class="modal">
-        <h3 class="text-body-strong mb-4">Rename Session</h3>
-        <input
-          type="text"
-          class="input"
-          id="rename-input"
-          placeholder="New name"
-          autocomplete="off"
-        />
-        <div class="flex justify-between gap-4 mt-8">
-          <button class="btn btn--ghost" id="rename-cancel">Cancel</button>
-          <button class="btn btn--primary" id="rename-save">Rename</button>
+  <!-- Modal: Send File to Peers -->
+  <div id="send-peers-modal" class="modal-overlay" style="display: none;">
+    <div class="modal" style="max-width: 420px;">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-body-strong">Send to Peers</h3>
+        <button type="button" class="swiss-mini-btn" id="send-peers-close" style="min-width: 30px; height: 30px;"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p id="send-peers-filename" class="font-mono text-caption text-muted mb-4 truncate">file</p>
+      <div id="send-peers-list" class="send-peers-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: New Session -->
+  <div id="session-modal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <h3 class="text-body-strong mb-2">New Academic Session</h3>
+      <p class="text-caption text-muted mb-4">Enter a session label (e.g., 2026 or 2026–2027).</p>
+      <input type="text" class="input" id="session-name-input" placeholder="2026" autocomplete="off" />
+      <div class="mt-4">
+        <label class="flex items-center gap-2 text-caption" style="cursor: pointer;">
+          <input type="checkbox" id="auto-delete-check" />
+          Auto-delete after session ends
+        </label>
+        <div id="auto-delete-date-wrapper" style="display: none;" class="mt-3">
+          <input type="date" class="input" id="auto-delete-date" />
+          <p class="text-caption text-muted mt-1">Content moves to Recycle Bin on this date.</p>
         </div>
       </div>
+      <div class="flex justify-between gap-4 mt-6">
+        <button type="button" class="btn btn--ghost" id="session-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn--primary" id="session-modal-save">Create Session</button>
+      </div>
     </div>
-
-    <script>
-      document.addEventListener("DOMContentLoaded", async () => {
-        const api = (window as any).__labrepo_api;
-        const showToast = (window as any).__labrepo_showToast;
-        const downloadBlob = (window as any).__labrepo_downloadBlob;
-
-        // Wait for Clerk to be ready
-        await new Promise<void>((resolve) => {
-          const check = () => {
-            const c = (window as any).Clerk;
-            if (c && (typeof c.isReady === 'function' ? c.isReady() : c.loaded)) resolve();
-            else setTimeout(check, 100);
-          };
-          check();
-        });
-
-        // Check onboarding status
-        try {
-          const status = await api.getUserStatus();
-          if (!status.onboarding_completed) {
-            window.location.href = "/onboarding";
-            return;
-          }
-        } catch (e) {
-          console.error("Failed to check onboarding status:", e);
-        }
-
-        // Check suspension status
-        try {
-          const status = await api.getUserStatus();
-          if (status.uploads_suspended) {
-            document.getElementById("suspension-banner")!.style.display = "block";
-            document.getElementById("suspension-reason-text")!.textContent = status.suspension_reason || "Violation of terms of service.";
-            document.getElementById("suspension-user-id")!.textContent = (window as any).Clerk?.user?.id || "unknown";
-          }
-        } catch (e) {
-          console.error("Failed to fetch suspension status:", e);
-        }
-
-        // Load sessions
-        await loadSessions();
-        await loadStorageStats();
-
-        async function loadStorageStats() {
-          try {
-            const stats = await api.getStorageStats();
-            
-            const used = stats?.used || 0;
-            const storagePill = document.getElementById("storage-pill");
-            const storageText = document.getElementById("storage-used-text");
-            if (storagePill && storageText) {
-              const formatBytes = (bytes: number) => {
-                if (!bytes || bytes <= 0 || isNaN(bytes)) return '0 B';
-                const k = 1024;
-                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-                const i = Math.floor(Math.log(bytes) / Math.log(k));
-                return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-              };
-              storagePill.style.display = "flex";
-              storageText.textContent = formatBytes(used);
-            }
-
-            const widget = document.getElementById("lang-bar-widget")!;
-            const barEl = document.getElementById("lang-bar")!;
-            const legendEl = document.getElementById("lang-legend")!;
-
-            const extColors: Record<string, string> = {
-              js: '#f1e05a', mjs: '#f1e05a', cjs: '#f1e05a', jsx: '#f1e05a',
-              ts: '#3178c6', tsx: '#3178c6',
-              py: '#3572A5', ipynb: '#DA5B0B',
-              c: '#555555', h: '#555555', cpp: '#f34b7d', hpp: '#f34b7d',
-              java: '#b07219', kt: '#A97BFF',
-              cs: '#178600', go: '#00ADD8', rs: '#dea584',
-              swift: '#F05138', php: '#4F5D95', rb: '#701516',
-              r: '#198CE7', scala: '#c22d40', sql: '#e38c00',
-              html: '#e34c26', css: '#563d7c', scss: '#c6538c',
-              json: '#292929', yaml: '#cb171e', yml: '#cb171e', xml: '#0060ac',
-              md: '#083fa1', txt: '#cccccc', csv: '#237346',
-              env: '#a2a2a2', sh: '#89e051', bat: '#c1f12e', ps1: '#012456',
-              toml: '#9c4221', ini: '#d1d5db', cfg: '#d1d5db', conf: '#d1d5db', log: '#ffffff', dockerfile: '#384d54',
-              pdf: '#e32400',
-              doc: '#2b579a', docx: '#2b579a',
-              xls: '#217346', xlsx: '#217346',
-              ppt: '#d24726', pptx: '#d24726',
-              rtf: '#7a7a7a', tex: '#3D6117',
-              png: '#a371f7', jpg: '#a371f7', jpeg: '#a371f7', gif: '#a371f7', svg: '#ff9800', webp: '#a371f7',
-            };
-            const defaultColor = '#858585';
-
-            const breakdown = (stats.breakdown || []).sort((a: any, b: any) => b.size - a.size);
-            const totalSize = breakdown.reduce((s: number, i: any) => s + (i.size || 0), 0);
-
-            if (breakdown.length === 0 || totalSize === 0) return;
-
-            widget.style.display = 'block';
-            let barHtml = '';
-            let legendHtml = '';
-
-            breakdown.forEach((item: any) => {
-              if (!item.size) return;
-              const color = extColors[item.ext] || defaultColor;
-              const pct = ((item.size / totalSize) * 100);
-              const pctDisplay = pct < 0.1 ? '<0.1' : pct.toFixed(1);
-
-              barHtml += `<span class="lang-bar-seg" style="width:${Math.max(pct, 0.3)}%;background:${color}" title=".${item.ext} ${pctDisplay}%"></span>`;
-              legendHtml += `<span class="lang-legend-item"><span class="lang-dot" style="background:${color}"></span>.${item.ext} <span class="lang-pct">${pctDisplay}%</span></span>`;
-            });
-
-            barEl.innerHTML = barHtml;
-            legendEl.innerHTML = legendHtml;
-
-          } catch (e) {
-            console.error("Failed to load storage stats:", e);
-          }
-        }
-
-        async function loadSessions() {
-          try {
-            const { sessions } = await api.getSessions();
-
-            document.getElementById("dashboard-loading")!.style.display = "none";
-            document.getElementById("dashboard-content")!.style.display = "block";
-
-            if (sessions.length === 0) {
-              document.getElementById("sessions-grid")!.style.display = "none";
-              document.getElementById("sessions-empty")!.style.display = "flex";
-            } else {
-              document.getElementById("sessions-grid")!.style.display = "grid";
-              document.getElementById("sessions-empty")!.style.display = "none";
-              renderSessions(sessions);
-            }
-
-            // Update stats
-            const totalFiles = sessions.reduce(
-              (acc: number, s: any) => acc + (s.file_count || 0),
-              0,
-            );
-            const totalSubjects = sessions.reduce(
-              (acc: number, s: any) => acc + (s.subject_count || 0),
-              0,
-            );
-            document.getElementById("stats-line")!.textContent =
-              `${sessions.length} session${sessions.length !== 1 ? "s" : ""} · ${totalSubjects} subject${totalSubjects !== 1 ? "s" : ""} · ${totalFiles} file${totalFiles !== 1 ? "s" : ""}`;
-            document.getElementById("stat-sessions")!.textContent = String(sessions.length).padStart(2, "0");
-            document.getElementById("stat-subjects")!.textContent = String(totalSubjects).padStart(2, "0");
-            document.getElementById("stat-files")!.textContent = String(totalFiles).padStart(2, "0");
-          } catch (e) {
-            console.error("Failed to load sessions:", e);
-            showToast("Failed to load sessions", "error");
-            document.getElementById("dashboard-loading")!.style.display = "none";
-          }
-        }
-
-        function renderSessions(sessions: any[]) {
-          const grid = document.getElementById("sessions-grid")!;
-          grid.innerHTML = sessions
-            .map(
-              (session: any) => `
-            <div class="store-utility-card dashboard-session-card animate-fade-in" style="cursor: pointer;" data-session-id="${session.id}" onclick="window.location.href='/session/${session.id}'">
-              <div class="dashboard-session-card__top">
-                <div class="dashboard-session-card__identity">
-                  <span class="dashboard-session-card__icon"><i class="bi bi-calendar3"></i></span>
-                  <div>
-                    <h3 class="text-body-strong">${session.name}</h3>
-                    <div class="flex gap-4 text-caption text-muted">
-                      <span>${session.subject_count || 0} subject${session.subject_count !== 1 ? "s" : ""}</span>
-                      <span>${session.file_count || 0} file${session.file_count !== 1 ? "s" : ""}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="session-actions flex gap-2 shrink-0" onclick="event.stopPropagation();">
-                  <button class="btn btn--ghost btn-rename-session btn--sm" data-id="${session.id}" data-name="${session.name}" title="Rename"><i class="bi bi-pencil"></i></button>
-                  <button class="btn btn--ghost btn-delete-session btn--sm" data-id="${session.id}" data-name="${session.name}" title="Delete" style="color: #ff3b30;"><i class="bi bi-trash3"></i></button>
-                </div>
-              </div>
-              ${
-                session.autoDelete
-                  ? `
-                <div class="dashboard-session-card__footer text-caption text-muted">
-                  <span><i class="bi bi-clock-history"></i> Auto-delete: ${session.autoDeleteDate || "enabled"}</span>
-                  <i class="bi bi-arrow-up-right"></i>
-                </div>
-              `
-                  : `<div class="dashboard-session-card__footer text-caption text-muted"><span>Open session to view your work</span><i class="bi bi-arrow-up-right"></i></div>`
-              }
-            </div>
-          `,
-            )
-            .join("");
-
-          // Wire up rename buttons
-          grid.querySelectorAll(".btn-rename-session").forEach((btn: any) => {
-            btn.addEventListener("click", (e: Event) => {
-              e.stopPropagation();
-              openRenameModal(parseInt(btn.dataset.id), btn.dataset.name);
-            });
-          });
-
-          // Wire up delete buttons
-          grid.querySelectorAll(".btn-delete-session").forEach((btn: any) => {
-            btn.addEventListener("click", async (e: Event) => {
-              e.stopPropagation();
-              if (
-                confirm(
-                  `Delete "${btn.dataset.name}"? It will be moved to the recycle bin.`,
-                )
-              ) {
-                try {
-                  await api.deleteSession(parseInt(btn.dataset.id));
-                  showToast("Session moved to recycle bin", "success");
-                  await loadSessions();
-                } catch (err: any) {
-                  showToast(err.message, "error");
-                }
-              }
-            });
-          });
-        }
-
-        // --- Quick Upload Modal ---
-        const quickUploadModal = document.getElementById("quick-upload-modal")!;
-        const newSubjectWrapper = document.getElementById("new-subject-wrapper")!;
-        const newSubjectInput = document.getElementById("new-subject-input") as HTMLInputElement;
-        const workTitleInput = document.getElementById("upload-work-title") as HTMLInputElement;
-        const dropZone = document.getElementById("upload-drop-zone")!;
-        const fileInput = document.getElementById("upload-file-input") as HTMLInputElement;
-        const selectedFilesDiv = document.getElementById("upload-selected-files")!;
-        const sessionInputVal = document.getElementById("upload-session-value") as HTMLInputElement;
-        const subjectInputVal = document.getElementById("upload-subject-value") as HTMLInputElement;
-        
-        let quickSelectedFiles: File[] = [];
-
-        // Fuzzy Match Helper
-        function fuzzyMatch(pattern: string, str: string) {
-          pattern = pattern.toLowerCase().replace(/\s+/g, '');
-          str = str.toLowerCase();
-          let pIdx = 0, sIdx = 0;
-          while (pIdx < pattern.length && sIdx < str.length) {
-            if (pattern[pIdx] === str[sIdx]) pIdx++;
-            sIdx++;
-          }
-          return pIdx === pattern.length;
-        }
-
-        class CustomSelect {
-          wrapper: HTMLElement;
-          input: HTMLInputElement;
-          trigger: HTMLElement;
-          text: HTMLElement;
-          dropdown: HTMLElement;
-          searchInput: HTMLInputElement;
-          optionsContainer: HTMLElement;
-          options: { value: string; label: string; isBold?: boolean }[] = [];
-          onChange: (val: string) => void;
-          placeholder: string;
-
-          constructor(wrapperId: string, placeholder: string, onChange: (val: string) => void) {
-            this.wrapper = document.getElementById(wrapperId)!;
-            this.input = this.wrapper.querySelector('input[type="hidden"]') as HTMLInputElement;
-            this.trigger = this.wrapper.querySelector('.searchable-select__trigger')!;
-            this.text = this.wrapper.querySelector('.searchable-select__text')!;
-            this.dropdown = this.wrapper.querySelector('.searchable-select__dropdown')!;
-            this.searchInput = this.wrapper.querySelector('.searchable-select__search') as HTMLInputElement;
-            this.optionsContainer = this.wrapper.querySelector('.searchable-select__options')!;
-            this.placeholder = placeholder;
-            this.onChange = onChange;
-
-            this.trigger.addEventListener('click', (e) => {
-              if (this.wrapper.classList.contains('disabled')) return;
-              e.stopPropagation();
-              const isOpen = this.wrapper.classList.contains('open');
-              document.querySelectorAll('.searchable-select').forEach(el => el.classList.remove('open'));
-              if (!isOpen) {
-                this.wrapper.classList.add('open');
-                this.searchInput.value = '';
-                this.renderOptions();
-                setTimeout(() => this.searchInput.focus(), 50);
-              }
-            });
-
-            this.searchInput.addEventListener('input', () => this.renderOptions());
-            this.searchInput.addEventListener('click', e => e.stopPropagation());
-            this.dropdown.addEventListener('click', e => e.stopPropagation());
-
-            document.addEventListener('click', () => {
-              this.wrapper.classList.remove('open');
-            });
-          }
-
-          setOptions(options: { value: string; label: string; isBold?: boolean }[]) {
-            this.options = options;
-            this.setValue('');
-            this.setDisabled(false);
-          }
-
-          setValue(val: string) {
-            if (this.input.value === val && val !== '') return;
-            this.input.value = val;
-            const opt = this.options.find(o => o.value === val);
-            this.text.textContent = opt ? opt.label : this.placeholder;
-            this.text.style.color = opt ? 'var(--color-ink)' : 'var(--color-ink-muted)';
-            this.onChange(val);
-          }
-
-          setDisabled(disabled: boolean, msg?: string) {
-            if (disabled) {
-              this.wrapper.classList.add('disabled');
-              this.input.value = '';
-              this.text.textContent = msg || 'Loading...';
-              this.text.style.color = 'var(--color-ink-muted)';
-            } else {
-              this.wrapper.classList.remove('disabled');
-              if (!this.input.value) {
-                this.text.textContent = this.placeholder;
-                this.text.style.color = 'var(--color-ink-muted)';
-              }
-            }
-          }
-          
-          setError(msg: string) {
-             this.wrapper.classList.add('disabled');
-             this.input.value = '';
-             this.text.textContent = msg;
-             this.text.style.color = 'var(--color-danger)';
-          }
-
-          renderOptions() {
-            const query = this.searchInput.value;
-            this.optionsContainer.innerHTML = '';
-            
-            let filtered = this.options;
-            if (query) {
-              filtered = this.options.filter(o => o.value === 'CREATE_NEW' || fuzzyMatch(query, o.label));
-            }
-
-            if (filtered.length === 0) {
-              this.optionsContainer.innerHTML = '<div class="searchable-select__empty">No results found</div>';
-              return;
-            }
-
-            filtered.forEach(opt => {
-              const el = document.createElement('div');
-              el.className = 'searchable-select__option';
-              if (opt.isBold) el.style.fontWeight = 'bold';
-              el.textContent = opt.label;
-              if (this.input.value === opt.value) el.classList.add('selected');
-              el.addEventListener('click', () => {
-                this.setValue(opt.value);
-                this.wrapper.classList.remove('open');
-              });
-              this.optionsContainer.appendChild(el);
-            });
-          }
-        }
-
-        const subjectSelect = new CustomSelect('upload-subject-select', 'Select a subject...', (val) => {
-          if (val === "CREATE_NEW") {
-            newSubjectWrapper.style.display = "block";
-            newSubjectInput.focus();
-          } else {
-            newSubjectWrapper.style.display = "none";
-            newSubjectInput.value = "";
-          }
-        });
-
-        const sessionSelect = new CustomSelect('upload-session-select', 'Select a session...', async (val) => {
-          if (!val) return;
-          subjectSelect.setDisabled(true, 'Loading subjects...');
-          newSubjectWrapper.style.display = "none";
-          newSubjectInput.value = "";
-
-          try {
-            const { subjects } = await api.getSubjects(parseInt(val));
-            const opts = subjects.map((s: any) => ({ value: s.id.toString(), label: s.name }));
-            opts.push({ value: 'CREATE_NEW', label: '+ Create New Subject', isBold: true });
-            subjectSelect.setOptions(opts);
-          } catch (err) {
-            showToast("Failed to load subjects", "error");
-            subjectSelect.setError('Error loading subjects');
-          }
-        });
-
-        workTitleInput.placeholder = new Date().toISOString().split('T')[0];
-
-        function resetQuickUploadProgress() {
-          const uploadProgress = document.getElementById('quick-upload-progress')!;
-          const uploadStatus = document.getElementById('quick-upload-status')!;
-          const progressCircle = document.getElementById('quick-progress-circle')!;
-          uploadProgress.style.display = 'none';
-          uploadStatus.textContent = 'Uploading...';
-          progressCircle.style.strokeDashoffset = '100';
-          const svg = progressCircle.closest('svg');
-          if (svg) svg.classList.remove('animate-spin');
-        }
-
-        async function openQuickUploadModal() {
-          quickUploadModal.style.display = "flex";
-          sessionSelect.setDisabled(false);
-          sessionSelect.setOptions([]);
-          sessionSelect.text.textContent = 'Loading...';
-          subjectSelect.setDisabled(true, 'Select a session first');
-          newSubjectWrapper.style.display = "none";
-          newSubjectInput.value = "";
-          workTitleInput.value = "";
-          quickSelectedFiles = [];
-          fileInput.value = "";
-          selectedFilesDiv.innerHTML = "";
-          resetQuickUploadProgress();
-
-          try {
-            const { sessions } = await api.getSessions();
-            if (sessions.length === 0) {
-              sessionSelect.setError('No sessions available. Create one first.');
-            } else {
-              sessionSelect.setOptions(sessions.map((s: any) => ({ value: s.id.toString(), label: s.name })));
-            }
-          } catch (err) {
-            showToast("Failed to load sessions", "error");
-            sessionSelect.setError('Error loading sessions');
-          }
-        }
-
-        document.getElementById("btn-quick-upload")?.addEventListener("click", openQuickUploadModal);
-        document.getElementById("quick-upload-cancel")!.addEventListener("click", () => { quickUploadModal.style.display = "none"; });
-        quickUploadModal.addEventListener("click", (e) => { if (e.target === quickUploadModal) quickUploadModal.style.display = "none"; });
-
-        function renderQuickSelectedFiles() {
-          const formatSize = (window as any).__labrepo_formatSize;
-          const totalSize = quickSelectedFiles.reduce((a, f) => a + f.size, 0);
-          const tooLarge = totalSize > window.MAX_UPLOAD_SIZE;
-
-          selectedFilesDiv.innerHTML = quickSelectedFiles.map((f, i) => `
-            <div class="selected-file flex items-center justify-between py-2 border-b">
-              <span class="text-caption text-muted truncate mr-4"><i class="bi bi-file-earmark-text"></i> ${f.name}</span>
-              <span class="flex items-center gap-2">
-                <span class="text-caption text-muted">${formatSize(f.size)}</span>
-                <button class="btn btn--ghost remove-file" data-index="${i}" style="padding: 2px 8px;">×</button>
-              </span>
-            </div>
-          `).join('');
-
-          if (quickSelectedFiles.length > 0) {
-            selectedFilesDiv.innerHTML += `
-              <div class="text-caption mt-2 ${tooLarge ? 'text-danger' : 'text-muted'}">
-                Total: ${formatSize(totalSize)} / ${window.MAX_UPLOAD_SIZE_MB} MB ${tooLarge ? '— exceeds limit!' : ''}
-              </div>
-            `;
-          }
-
-          selectedFilesDiv.querySelectorAll('.remove-file').forEach((btn: any) => {
-            btn.addEventListener('click', () => {
-              quickSelectedFiles.splice(parseInt(btn.dataset.index), 1);
-              renderQuickSelectedFiles();
-            });
-          });
-        }
-
-        function handleQuickFiles(files: File[]) {
-          quickSelectedFiles = [...quickSelectedFiles, ...files];
-          renderQuickSelectedFiles();
-        }
-
-        dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('active'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('active'); });
-        dropZone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropZone.classList.remove('active');
-          if (e.dataTransfer?.files) handleQuickFiles(Array.from(e.dataTransfer.files));
-        });
-
-        fileInput.addEventListener('change', () => {
-          if (fileInput.files) handleQuickFiles(Array.from(fileInput.files));
-        });
-
-        document.getElementById('quick-upload-save')!.addEventListener('click', async () => {
-          const sessionId = parseInt(sessionInputVal.value);
-          let subjectId = parseInt(subjectInputVal.value);
-          const isNewSubject = subjectInputVal.value === "CREATE_NEW";
-          const newSubjectName = newSubjectInput.value.trim();
-          const title = workTitleInput.value.trim() || undefined;
-          const saveBtn = document.getElementById('quick-upload-save') as HTMLButtonElement;
-
-          if (!sessionId) {
-            showToast("Please select a session", "warning");
-            return;
-          }
-          if (!subjectId && !isNewSubject) {
-            showToast("Please select a subject", "warning");
-            return;
-          }
-          if (isNewSubject && !newSubjectName) {
-            showToast("Please enter a new subject name", "warning");
-            return;
-          }
-          if (quickSelectedFiles.length === 0) {
-            showToast("Please select at least one file to upload", "warning");
-            return;
-          }
-
-          let createdWorkId: number | null = null;
-          let createdSubjectId: number | null = null;
-
-          try {
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'Uploading...';
-
-            const totalSize = quickSelectedFiles.reduce((a, f) => a + f.size, 0);
-            if (totalSize > window.MAX_UPLOAD_SIZE) {
-              showToast(`Total file size exceeds ${window.MAX_UPLOAD_SIZE_MB} MB`, 'error');
-              saveBtn.disabled = false;
-              saveBtn.textContent = 'Upload';
-              return;
-            }
-
-            if (isNewSubject) {
-              const { subject } = await api.createSubject(sessionId, newSubjectName);
-              subjectId = subject.id;
-              createdSubjectId = subject.id;
-            }
-
-            const { work } = await api.createWork(subjectId, title);
-            createdWorkId = work.id;
-
-            const formatSize = (window as any).__labrepo_formatSize;
-            
-            document.getElementById('quick-upload-progress')!.style.display = 'block';
-            const progressCircle = document.getElementById('quick-progress-circle')!;
-            const uploadStatus = document.getElementById('quick-upload-status')!;
-            const uploadStats = document.getElementById('quick-upload-stats')!;
-            
-            progressCircle.style.strokeDashoffset = '100';
-            uploadStatus.textContent = `Uploading ${quickSelectedFiles.length} file(s)...`;
-            uploadStats.textContent = `0 MB / ${formatSize(totalSize)}`;
-
-            await api.uploadFiles(work.id, quickSelectedFiles, (loaded: number, totalBytes: number) => {
-              const percent = Math.round((loaded / totalBytes) * 100);
-              progressCircle.style.strokeDashoffset = (100 - percent).toString();
-              uploadStats.textContent = `${formatSize(loaded)} / ${formatSize(totalBytes)}`;
-
-              if (percent === 100) {
-                uploadStatus.textContent = `Processing & syncing...`;
-                progressCircle.style.strokeDashoffset = '75';
-                const svg = progressCircle.closest('svg');
-                if (svg) svg.classList.add('animate-spin');
-              }
-            });
-
-            const svg = progressCircle.closest('svg');
-            if (svg) svg.classList.remove('animate-spin');
-            progressCircle.style.strokeDashoffset = '0';
-            uploadStatus.textContent = 'Upload complete!';
-
-            showToast('Work uploaded successfully!', 'success');
-            quickUploadModal.style.display = 'none';
-            await loadSessions();
-            await loadStorageStats();
-          } catch (err: any) {
-            if (createdWorkId) {
-              try { await api.deleteWork(createdWorkId); } catch (e) {}
-            }
-            if (createdSubjectId) {
-              try { await api.deleteSubject(createdSubjectId); } catch (e) {}
-            }
-            resetQuickUploadProgress();
-            showToast(err.message, 'error');
-          } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = 'Upload';
-          }
-        });
-        // --- End Quick Upload Modal ---
-
-        // New session modal
-        const sessionModal = document.getElementById("session-modal")!;
-        const sessionInput = document.getElementById("session-name-input") as HTMLInputElement;
-        const autoDeleteCheck = document.getElementById("auto-delete-check") as HTMLInputElement;
-        const autoDeleteWrapper = document.getElementById("auto-delete-date-wrapper")!;
-        const autoDeleteDate = document.getElementById("auto-delete-date") as HTMLInputElement;
-
-        function openSessionModal() {
-          sessionInput.value = "";
-          autoDeleteCheck.checked = false;
-          autoDeleteWrapper.style.display = "none";
-          sessionModal.style.display = "flex";
-          sessionInput.focus();
-
-          const now = new Date();
-          const endYear = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
-          autoDeleteDate.value = `${endYear}-07-31`;
-        }
-
-        document.getElementById("btn-new-session")!.addEventListener("click", openSessionModal);
-        document.getElementById("btn-empty-new-session")?.addEventListener("click", openSessionModal);
-        document.getElementById("modal-cancel")!.addEventListener("click", () => {
-          sessionModal.style.display = "none";
-        });
-
-        autoDeleteCheck.addEventListener("change", () => {
-          autoDeleteWrapper.style.display = autoDeleteCheck.checked ? "block" : "none";
-        });
-
-        sessionModal.addEventListener("click", (e) => {
-          if (e.target === sessionModal) sessionModal.style.display = "none";
-        });
-
-        document.getElementById("modal-save")!.addEventListener("click", async () => {
-          const name = sessionInput.value.trim();
-          if (!name) {
-            showToast("Please enter a session name", "warning");
-            return;
-          }
-          try {
-            await api.createSession(
-              name,
-              autoDeleteCheck.checked,
-              autoDeleteCheck.checked ? autoDeleteDate.value : undefined,
-            );
-            showToast("Session created!", "success");
-            sessionModal.style.display = "none";
-            await loadSessions();
-          } catch (err: any) {
-            showToast(err.message, "error");
-          }
-        });
-
-        sessionInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") document.getElementById("modal-save")!.click();
-          if (e.key === "Escape") sessionModal.style.display = "none";
-        });
-
-        // Rename modal
-        let renameSessionId: number | null = null;
-        const renameModal = document.getElementById("rename-modal")!;
-        const renameInput = document.getElementById("rename-input") as HTMLInputElement;
-
-        function openRenameModal(id: number, name: string) {
-          renameSessionId = id;
-          renameInput.value = name;
-          renameModal.style.display = "flex";
-          renameInput.focus();
-          renameInput.select();
-        }
-
-        document.getElementById("rename-cancel")!.addEventListener("click", () => {
-          renameModal.style.display = "none";
-        });
-        renameModal.addEventListener("click", (e) => {
-          if (e.target === renameModal) renameModal.style.display = "none";
-        });
-
-        document.getElementById("rename-save")!.addEventListener("click", async () => {
-          if (renameSessionId === null) return;
-          const name = renameInput.value.trim();
-          if (!name) {
-            showToast("Name cannot be empty", "warning");
-            return;
-          }
-          try {
-            await api.updateSession(renameSessionId, { name });
-            showToast("Session renamed", "success");
-            renameModal.style.display = "none";
-            await loadSessions();
-          } catch (err: any) {
-            showToast(err.message, "error");
-          }
-        });
-
-        renameInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") document.getElementById("rename-save")!.click();
-          if (e.key === "Escape") renameModal.style.display = "none";
-        });
-
-        document.getElementById("btn-download-all")!.addEventListener("click", async () => {
-          const btn = document.getElementById("btn-download-all")! as HTMLButtonElement;
-          const originalText = btn.innerHTML;
-          btn.disabled = true;
-          try {
-            showToast("Preparing backup...", "info");
-            const blob = await api.downloadAll((progress: number, total: number) => {
-              if (total > 0) {
-                const percent = Math.round((progress / total) * 100);
-                btn.innerHTML = `<div class="spinner spinner--sm mr-2" style="display:inline-block; vertical-align: middle; border-color: currentColor; border-top-color: transparent; border-width: 2px; width: 16px; height: 16px; margin: 0;"></div> ${percent}% (${progress}/${total})`;
-              } else {
-                btn.innerHTML = `<div class="spinner spinner--sm mr-2" style="display:inline-block; vertical-align: middle; border-color: currentColor; border-top-color: transparent; border-width: 2px; width: 16px; height: 16px; margin: 0;"></div> Preparing...`;
-              }
-            });
-            downloadBlob(blob, "labrepo-backup.zip");
-            showToast("Backup downloaded!", "success");
-          } catch (err: any) {
-            showToast(err.message, "error");
-          } finally {
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-          }
-        });
-      });
-    </script>
-
-    <style is:global>
-      .page-header {
-        margin-bottom: var(--space-8);
-      }
-
-      .dashboard-frame { min-height: 580px; }
-      .dashboard-sidebar { display: none; }
-      .dashboard-kicker { margin-bottom: 6px; color: var(--color-primary); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-      .dashboard-stats { display: none; }
-      .dashboard-session-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-      .dashboard-session-card__identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
-      .dashboard-session-card__icon { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 0; border: 1px solid rgba(220, 38, 38, 0.25); color: var(--color-primary); background: rgba(220, 38, 38, 0.06); font-size: 1rem; }
-      .dashboard-session-card__footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-divider); font-family: var(--font-mono); font-size: 0.75rem; }
-      
-      .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: var(--space-section) 0;
-      }
-      
-      .spinner {
-        width: 30px;
-        height: 30px;
-        border: 2px solid var(--color-divider);
-        border-top-color: var(--color-primary);
-        border-radius: 50%;
-        animation: spin 0.6s linear infinite;
-        margin-bottom: var(--space-4);
-      }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
-
-      .session-actions {
-        opacity: 0;
-        transition: opacity var(--transition-fast);
-      }
-
-      .store-utility-card:hover .session-actions {
-        opacity: 1;
-      }
-
-      .mb-2 { margin-bottom: 8px; }
-      .mb-4 { margin-bottom: 16px; }
-      .mb-6 { margin-bottom: 24px; }
-      .mb-8 { margin-bottom: 32px; }
-      .mt-2 { margin-top: 8px; }
-      .mt-4 { margin-top: 16px; }
-      .mt-8 { margin-top: 32px; }
-      .text-danger { color: var(--color-danger); }
-      .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .py-2 { padding-top: 8px; padding-bottom: 8px; }
-      .mr-4 { margin-right: 16px; }
-      .border-b { border-bottom: 1px solid var(--color-divider); }
-
-      @media (max-width: 768px) {
-        .page-header {
-          flex-direction: column;
-          align-items: flex-start !important;
-          gap: var(--space-4);
-        }
-        .session-actions {
-          opacity: 1;
-        }
-      }
-
-      @media (min-width: 900px) {
-        #dashboard-page { width: min(100% - 40px, 1280px); padding-block: 32px 58px; }
-        .dashboard-frame { display: grid; grid-template-columns: 210px minmax(0, 1fr); overflow: hidden; min-height: 610px; border: 1px solid var(--color-divider); border-radius: 0; background: #ffffff; }
-        .dashboard-sidebar { display: flex; flex-direction: column; gap: 2px; padding: 24px 12px; background: #fafafa; border-right: 1px solid var(--color-divider); user-select: none; }
-        .dashboard-sidebar__label { margin: 0 10px 12px; color: var(--color-muted); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-        .dashboard-sidebar__link { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 0; border-left: 2px solid transparent; color: var(--color-ink-muted); font-size: 0.85rem; font-weight: 500; transition: color var(--transition-fast), background var(--transition-fast); }
-        .dashboard-sidebar__link:hover { color: var(--color-ink); background: #f4f4f5; }
-        .dashboard-sidebar__link.active { color: var(--color-ink); font-weight: 600; background: rgba(220, 38, 38, 0.06); border-left-color: var(--color-primary); }
-        .dashboard-sidebar__link i { width: 15px; font-size: 0.92rem; }
-        .dashboard-main { padding: 28px; background: #ffffff; }
-        .dashboard-main .page-header { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--color-divider); }
-        .dashboard-main .page-header h1 { font-size: 1.55rem; }
-        .dashboard-actions .btn { min-height: 36px; padding: 8px 13px; font-size: 0.8rem; }
-        .dashboard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--color-divider); border: 1px solid var(--color-divider); }
-        .dashboard-stats article { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: #fafafa; }
-        .dashboard-stats strong { color: var(--color-ink); font: 700 1.35rem var(--font-display); letter-spacing: -0.04em; }
-        .dashboard-stats span { color: var(--color-muted); font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; }
-        .dashboard-main #sessions-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 20px !important; }
-        .dashboard-main .dashboard-session-card { padding: 18px; user-select: none; }
-        .dashboard-main #sessions-empty { min-height: 340px; }
-      }
-      .lang-bar-widget {
-        margin-top: var(--space-8);
-        padding: 20px;
-        border: 1px solid var(--color-divider);
-        background: #fafafa;
-      }
-      .lang-bar-title {
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--color-ink);
-        margin-bottom: 10px;
-      }
-      .lang-bar {
-        display: flex;
-        height: 8px;
-        border-radius: 0;
-        overflow: hidden;
-        background: #e4e4e7;
-      }
-      .lang-bar-seg {
-        height: 100%;
-        transition: width 0.4s ease;
-      }
-      .lang-bar-seg:first-child { border-radius: 0; }
-      .lang-bar-seg:last-child { border-radius: 0; }
-      .lang-bar-seg:only-child { border-radius: 0; }
-      .lang-legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        margin-top: 12px;
-      }
-      .lang-legend-item {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        color: var(--color-ink-muted);
-      }
-      .lang-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 0;
-        display: inline-block;
-        flex-shrink: 0;
-      }
-      .lang-pct {
-        color: var(--color-muted);
-        font-weight: 600;
-      }
-      
-      .btn-gdrive-black {
-        background: #09090b;
-        color: #ffffff;
-        border: 1px solid #09090b;
-        border-radius: 0;
-        padding: 10px 18px;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.15s ease;
-      }
-      .btn-gdrive-black:hover:not(:disabled) {
-        background: var(--color-primary);
-        border-color: var(--color-primary);
-      }
-      .btn-gdrive-black:disabled {
-        opacity: 0.65;
-        cursor: not-allowed;
-      }
-
-      .pulse-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-      }
-      .pulse-dot--success {
-        background-color: #047857;
-        box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.45);
-        animation: pulse-success 2s infinite;
-      }
-      .pulse-dot--danger {
-        background-color: var(--color-danger);
-        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
-        animation: pulse-danger 2s infinite;
-      }
-
-      @keyframes pulse-success {
-        0% { box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.45); }
-        70% { box-shadow: 0 0 0 6px rgba(4, 120, 87, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(4, 120, 87, 0); }
-      }
-      @keyframes pulse-danger {
-        0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
-        70% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-      }
-      
-      /* Searchable Select Custom Styles (Swiss Light) */
-      .searchable-select {
-        position: relative;
-        width: 100%;
-        font-family: var(--font-body);
-      }
-      .searchable-select__trigger {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 13px;
-        background: #ffffff;
-        border: 1px solid var(--color-divider);
-        border-radius: 0;
-        cursor: pointer;
-        transition: border-color 0.15s ease;
-        min-height: 42px;
-      }
-      .searchable-select:not(.disabled) .searchable-select__trigger:hover {
-        border-color: var(--color-ink);
-      }
-      .searchable-select.open .searchable-select__trigger {
-        border-color: var(--color-ink);
-      }
-      .searchable-select.disabled .searchable-select__trigger {
-        opacity: 0.55;
-        background: #f4f4f5;
-        cursor: not-allowed;
-      }
-      .searchable-select__text {
-        font-size: 0.88rem;
-        color: var(--color-ink);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .searchable-select__trigger i {
-        color: var(--color-muted);
-        font-size: 0.8rem;
-        transition: transform 0.2s ease;
-      }
-      .searchable-select.open .searchable-select__trigger i {
-        transform: rotate(180deg);
-      }
-      .searchable-select__dropdown {
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        right: 0;
-        background: #ffffff;
-        border: 1px solid var(--color-ink);
-        border-radius: 0;
-        box-shadow: 0 14px 36px rgba(9, 9, 11, 0.14);
-        z-index: 1000;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-6px);
-        transition: all 0.15s ease;
-        display: flex;
-        flex-direction: column;
-        max-height: 280px;
-      }
-      .searchable-select.open .searchable-select__dropdown {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0);
-      }
-      .searchable-select__search-wrapper {
-        display: flex;
-        align-items: center;
-        padding: 9px 12px;
-        border-bottom: 1px solid var(--color-divider);
-        background: #fafafa;
-        gap: 8px;
-      }
-      .searchable-select__search-wrapper i {
-        color: var(--color-muted);
-        font-size: 0.85rem;
-      }
-      .searchable-select__search {
-        background: transparent;
-        border: none;
-        color: var(--color-ink);
-        font-size: 0.88rem;
-        width: 100%;
-        outline: none;
-      }
-      .searchable-select__search:focus {
-        outline: none !important;
-        box-shadow: none !important;
-      }
-      .searchable-select__search::placeholder {
-        color: #a1a1aa;
-      }
-      .searchable-select__options {
-        overflow-y: auto;
-        padding: 4px;
-      }
-      .searchable-select__option {
-        padding: 9px 12px;
-        border-radius: 0;
-        cursor: pointer;
-        color: var(--color-ink);
-        font-size: 0.88rem;
-        transition: background 0.12s ease;
-      }
-      .searchable-select__option:hover {
-        background: #f4f4f5;
-      }
-      .searchable-select__option.selected {
-        background: #09090b;
-        color: #ffffff;
-      }
-      .searchable-select__empty {
-        padding: 16px;
-        text-align: center;
-        color: var(--color-muted);
-        font-size: 0.85rem;
-      }
-    </style>
+  </div>
+
+  <!-- Modal: New Subject -->
+  <div id="subject-modal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <h3 class="text-body-strong mb-2">New Subject</h3>
+      <p class="text-caption text-muted mb-4">Add a subject folder inside the selected session.</p>
+      <input type="text" class="input" id="subject-name-input" placeholder="e.g., DSA" autocomplete="off" />
+      <div class="flex justify-between gap-4 mt-6">
+        <button type="button" class="btn btn--ghost" id="subject-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn--primary" id="subject-modal-save">Add Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Work -->
+  <div id="work-modal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <h3 class="text-body-strong mb-2">New Work Entry</h3>
+      <p class="text-caption text-muted mb-4">Leave empty to use today's ISO date.</p>
+      <input type="text" class="input" id="new-work-title-input" autocomplete="off" />
+      <div class="flex justify-between gap-4 mt-6">
+        <button type="button" class="btn btn--ghost" id="work-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn--primary" id="work-modal-save">Create Work</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rename -->
+  <div id="rename-modal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <h3 id="rename-modal-title" class="text-body-strong mb-4">Rename</h3>
+      <input type="text" class="input" id="rename-input" placeholder="New name" autocomplete="off" />
+      <div class="flex justify-between gap-4 mt-6">
+        <button type="button" class="btn btn--ghost" id="rename-cancel">Cancel</button>
+        <button type="button" class="btn btn--primary" id="rename-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { initDashboardWorkspace } from "../scripts/dashboard/workspace";
+    document.addEventListener("DOMContentLoaded", () => {
+      initDashboardWorkspace();
+    });
+  </script>
 </Layout>
