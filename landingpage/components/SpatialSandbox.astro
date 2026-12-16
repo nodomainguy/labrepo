@@ -1,0 +1,596 @@
+---
+// Interactive Spatial Sandbox Preview (Minimal Swiss Grid Light Mode)
+---
+
+<section id="workspace" class="relative mx-auto mt-14 max-w-6xl scroll-mt-24 px-4 sm:px-6 lg:px-8">
+  <div class="border border-[#E4E4E7] bg-white">
+    <!-- Window Header Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 sm:px-5">
+      <div class="flex items-center gap-3">
+        <span class="lp-wordmark text-sm text-[#09090B]">labrepo</span>
+        <span class="text-xs text-[#D4D4D8]">/</span>
+        <span class="lp-mono border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-[#52525B]">
+          SEMESTER IV · 2026
+        </span>
+      </div>
+
+      <!-- Live Storage Status Pill -->
+      <button
+        type="button"
+        id="sb-drive-pill"
+        class="inline-flex max-w-full items-center gap-2 border border-emerald-700/20 bg-emerald-50 px-3 py-1 text-left text-[11px] font-medium text-emerald-800 transition-colors hover:border-emerald-700/40 hover:bg-emerald-100/70"
+        title="Inspect Google Drive folder scope"
+      >
+        <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600"></span>
+        <span id="sb-drive-pill-text" class="min-w-0 break-words">
+          Synced to your Google Drive · <span class="lp-mono font-semibold text-emerald-900">/labrepo/CS-201/</span> · Zero Server File Retention
+        </span>
+      </button>
+    </div>
+
+    <!-- Drive Scope Inspector Drawer -->
+    <div
+      id="sb-drive-drawer"
+      class="hidden border-b border-[#E4E4E7] bg-[#F4F4F5] px-4 py-3 text-xs text-[#3F3F46] sm:px-5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-1.5">
+          <span>
+            <strong class="text-[#09090B]">Scope:</strong>
+            <code class="ml-1 border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[11px] text-[#09090B]">drive.file</code>
+          </span>
+          <span>
+            <strong class="text-[#09090B]">Path:</strong>
+            <code id="sb-drawer-path" class="ml-1 border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[11px] text-emerald-800">My Drive/labrepo/CS-201/</code>
+          </span>
+          <span>
+            <strong class="text-[#09090B]">Retention:</strong> Stored only in your Drive; zero file copies on labrepo servers.
+          </span>
+        </div>
+        <button
+          type="button"
+          id="sb-drive-drawer-close"
+          class="lp-mono text-[11px] font-medium text-[#71717A] hover:text-[#09090B]"
+        >
+          [Close]
+        </button>
+      </div>
+    </div>
+
+    <!-- Split-Pane Swiss Grid Workbench -->
+    <div class="grid grid-cols-1 lg:grid-cols-[270px_1fr]">
+      <!-- Left Rail: Semester, Subjects & E2EE Circle Toggle -->
+      <aside class="min-w-0 border-b border-[#E4E4E7] bg-[#FAFAFA] p-4 lg:border-b-0 lg:border-r">
+        <div class="flex items-center justify-between">
+          <span class="lp-mono text-[10px] font-semibold uppercase tracking-widest text-[#71717A]">
+            Subjects
+          </span>
+          <span class="lp-mono text-[10px] text-[#71717A]">03 ACTIVE</span>
+        </div>
+
+        <div class="mt-3 divide-y divide-[#E4E4E7] border border-[#E4E4E7] bg-white" role="tablist" aria-label="Semester subjects">
+          <button
+            type="button"
+            class="sb-subject-btn flex w-full items-center justify-between border-l-2 border-l-[#DC2626] bg-[#FEF2F2]/60 px-3 py-2.5 text-left transition-colors"
+            data-subject="cs201"
+            role="tab"
+            aria-selected="true"
+          >
+            <div>
+              <div class="text-xs font-semibold text-[#09090B]">CS-201 Data Structures</div>
+              <div class="mt-0.5 text-[11px] text-[#52525B]">4 practicals · C++ / Python</div>
+            </div>
+            <span class="lp-mono text-[10px] font-semibold text-[#DC2626]">ACTIVE</span>
+          </button>
+
+          <button
+            type="button"
+            class="sb-subject-btn flex w-full items-center justify-between border-l-2 border-l-transparent bg-white px-3 py-2.5 text-left transition-colors hover:bg-[#FAFAFA]"
+            data-subject="cs203"
+            role="tab"
+            aria-selected="false"
+          >
+            <div>
+              <div class="text-xs font-semibold text-[#09090B]">CS-203 Operating Systems</div>
+              <div class="mt-0.5 text-[11px] text-[#52525B]">3 practicals · C / Bash</div>
+            </div>
+            <span class="lp-mono text-[10px] text-[#71717A]">DRIVE</span>
+          </button>
+
+          <button
+            type="button"
+            class="sb-subject-btn flex w-full items-center justify-between border-l-2 border-l-transparent bg-white px-3 py-2.5 text-left transition-colors hover:bg-[#FAFAFA]"
+            data-subject="cs205"
+            role="tab"
+            aria-selected="false"
+          >
+            <div>
+              <div class="text-xs font-semibold text-[#09090B]">CS-205 DBMS</div>
+              <div class="mt-0.5 text-[11px] text-[#52525B]">3 practicals · SQL / JSON</div>
+            </div>
+            <span class="lp-mono text-[10px] text-[#71717A]">DRIVE</span>
+          </button>
+        </div>
+
+        <!-- E2EE Circle Toggle Card -->
+        <div class="mt-5 border-t border-[#E4E4E7] pt-4">
+          <div class="flex items-center justify-between">
+            <span class="lp-mono text-[10px] font-semibold uppercase tracking-widest text-[#71717A]">
+              Peer Circle
+            </span>
+            <span class="lp-mono inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              E2EE
+            </span>
+          </div>
+
+          <button
+            type="button"
+            id="sb-circle-toggle"
+            aria-pressed="false"
+            class="mt-2.5 flex w-full items-center justify-between border border-[#E4E4E7] bg-white px-3 py-2.5 text-left transition-colors hover:border-[#09090B]"
+          >
+            <div>
+              <div class="text-xs font-semibold text-[#09090B]">Lab Group Alpha</div>
+              <div class="mt-0.5 text-[11px] text-emerald-700">E2EE Verified · Keys Local</div>
+            </div>
+            <span
+              id="sb-circle-pill"
+              class="lp-mono border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[10px] font-medium text-[#52525B]"
+            >
+              VIEW
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Pane: Practical Inspector OR E2EE Circle View -->
+      <div class="flex min-w-0 flex-col bg-white">
+        <!-- Practical View -->
+        <div id="sb-practical-view" class="flex min-w-0 flex-1 flex-col">
+          <!-- Practical Tabs + Export Action -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] px-4 py-3 sm:px-5">
+            <div id="sb-tab-list" class="flex min-w-0 flex-wrap items-center gap-1.5" role="tablist" aria-label="Practical files">
+              <button
+                type="button"
+                class="sb-file-tab border border-[#09090B] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-white"
+                data-tab-index="0"
+              >
+                Lab 04 · avl_tree.cpp
+              </button>
+              <button
+                type="button"
+                class="sb-file-tab border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-medium text-[#52525B] hover:border-[#09090B] hover:text-[#09090B]"
+                data-tab-index="1"
+              >
+                Lab 02 · dijkstra.py
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="sb-zip-btn"
+              class="inline-flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+            >
+              <svg class="h-3.5 w-3.5 text-[#DC2626]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" x2="12" y1="15" y2="3" />
+              </svg>
+              <span id="sb-zip-btn-text">Simulate ZIP Export</span>
+            </button>
+          </div>
+
+          <!-- Export simulation status banner -->
+          <div
+            id="sb-zip-status"
+            class="hidden border-b border-[#E4E4E7] bg-[#FEF2F2] px-4 py-2 text-xs text-[#09090B] sm:px-5"
+          >
+            <span id="sb-zip-status-text"></span>
+          </div>
+
+          <!-- Code + Output + Viva Grid -->
+          <div class="grid min-w-0 flex-1 grid-cols-1 divide-y divide-[#E4E4E7] xl:grid-cols-[1.35fr_0.95fr] xl:divide-x xl:divide-y-0">
+            <!-- Syntax-Highlighted Code Block -->
+            <div class="min-w-0 p-4 sm:p-5">
+              <div class="mb-2.5 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
+                <span id="sb-code-title" class="lp-mono min-w-0 truncate font-medium text-[#09090B]">avl_tree.cpp</span>
+                <span id="sb-code-meta" class="lp-mono shrink-0">Drive file · 2.4 KB</span>
+              </div>
+              <pre class="max-w-full overflow-x-auto border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-[11px] leading-relaxed text-[#18181B] sm:p-4 sm:text-[12px]"><code id="sb-code-body"></code></pre>
+            </div>
+
+            <!-- Expected Output & Viva Notes -->
+            <div class="flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
+              <div class="min-w-0">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span class="lp-mono text-[10px] font-semibold uppercase tracking-widest text-[#71717A]">
+                    Terminal Output
+                  </span>
+                  <span class="lp-mono text-[10px] font-semibold text-emerald-700">EXIT 0</span>
+                </div>
+                <pre id="sb-output-body" class="max-w-full overflow-x-auto border border-[#E4E4E7] bg-[#F4F4F5] p-3 text-[11px] leading-relaxed text-[#09090B] sm:p-3.5 sm:text-[11.5px]"></pre>
+              </div>
+
+              <div class="min-w-0 border border-[#E4E4E7] bg-[#FAFAFA] p-3.5">
+                <div class="lp-mono text-[10px] font-semibold uppercase tracking-widest text-[#71717A]">
+                  Viva Note
+                </div>
+                <p id="sb-viva-body" class="mt-1.5 text-xs leading-relaxed text-[#3F3F46]"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- E2EE Circle View (Hidden by default, toggled from left rail) -->
+        <div id="sb-circle-view" class="hidden min-w-0 flex-1 flex-col p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-sm font-bold text-[#09090B]">Lab Group Alpha · E2EE Circle</h3>
+                <span class="lp-mono border border-emerald-700/25 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  E2EE Verified · Keys Local
+                </span>
+              </div>
+              <p class="mt-1 text-xs text-[#52525B]">
+                Payloads encrypted client-side with ECDH P-256 before relay. Neither the server nor third parties can decrypt Circle contents.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="sb-circle-back"
+              class="border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-medium text-[#09090B] hover:border-[#09090B]"
+            >
+              Back to Practical
+            </button>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 border border-[#E4E4E7] divide-y divide-[#E4E4E7] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div class="bg-[#FAFAFA] p-4">
+              <div class="flex items-center justify-between text-[11px] text-[#71717A]">
+                <span class="font-semibold text-[#09090B]">Peer · Aarav M.</span>
+                <span class="lp-mono font-semibold text-emerald-700">P-256 VERIFIED</span>
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-[#3F3F46]">
+                Shared <code class="border border-[#E4E4E7] bg-white px-1 py-0.5 text-[#09090B]">avl_tree_rotation_cases.md</code> &amp; dry-run trace for Lab 04.
+              </p>
+              <div class="lp-mono mt-3 text-[10px] text-[#71717A]">
+                Key Fingerprint: 9f4a:2c18:e7b0:44d1
+              </div>
+            </div>
+
+            <div class="bg-white p-4">
+              <div class="flex items-center justify-between text-[11px] text-[#71717A]">
+                <span class="font-semibold text-[#09090B]">Relay Inspection</span>
+                <span class="lp-mono font-semibold text-[#DC2626]">ZERO PLAINTEXT</span>
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-[#3F3F46]">
+                Server relay stores only AES-GCM ciphertext blobs and recipient public key metadata—never decryption keys.
+              </p>
+              <div class="lp-mono mt-3 truncate text-[10px] text-[#71717A]">
+                cipher: AES-256-GCM · iv: 8b4e...c91a
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    interface PracticalTab {
+      label: string;
+      filename: string;
+      size: string;
+      codeHtml: string;
+      output: string;
+      viva: string;
+    }
+
+    interface SubjectData {
+      code: string;
+      drivePath: string;
+      zipName: string;
+      fileCount: number;
+      zipSize: string;
+      tabs: PracticalTab[];
+    }
+
+    const SUBJECTS: Record<string, SubjectData> = {
+      cs201: {
+        code: "CS-201",
+        drivePath: "/labrepo/CS-201/",
+        zipName: "CS-201_Data_Structures.zip",
+        fileCount: 4,
+        zipSize: "18.4 KB",
+        tabs: [
+          {
+            label: "Lab 04 · avl_tree.cpp",
+            filename: "avl_tree.cpp",
+            size: "2.4 KB",
+            codeHtml: `<span style="color:#71717A">// Lab 04: Self-Balancing AVL Tree Insertion</span>
+<span style="color:#DC2626">#include</span> <span style="color:#047857">&lt;iostream&gt;</span>
+<span style="color:#DC2626">struct</span> <span style="color:#09090B;font-weight:600">Node</span> {
+  <span style="color:#1D4ED8">int</span> key, height = <span style="color:#6D28D9">1</span>;
+  Node *left = <span style="color:#6D28D9">nullptr</span>, *right = <span style="color:#6D28D9">nullptr</span>;
+};
+
+<span style="color:#1D4ED8">int</span> <span style="color:#B45309">balanceFactor</span>(Node* n) {
+  <span style="color:#DC2626">return</span> n ? height(n-&gt;left) - height(n-&gt;right) : <span style="color:#6D28D9">0</span>;
+}
+
+Node* <span style="color:#B45309">rotateRight</span>(Node* y) {
+  Node* x = y-&gt;left;
+  y-&gt;left = x-&gt;right; x-&gt;right = y;
+  <span style="color:#DC2626">return</span> updateHeight(y), updateHeight(x), x;
+}`,
+            output: `$ g++ -O2 avl_tree.cpp -o avl && ./avl
+Inserted: [10, 20, 30, 40, 50, 25]
+Root after LL/LR rotations: 30 (bf: 0)
+Inorder traversal: 10 20 25 30 40 50`,
+            viva: "AVL trees maintain height balance |bf| <= 1 via O(1) rotations, guaranteeing O(log n) search, insert, and delete.",
+          },
+          {
+            label: "Lab 02 · dijkstra.py",
+            filename: "dijkstra.py",
+            size: "1.9 KB",
+            codeHtml: `<span style="color:#71717A"># Lab 02: Shortest Path via Min-Heap</span>
+<span style="color:#DC2626">import</span> heapq
+
+<span style="color:#DC2626">def</span> <span style="color:#B45309">dijkstra</span>(graph, src):
+    dist = {node: <span style="color:#1D4ED8">float</span>(<span style="color:#047857">"inf"</span>) <span style="color:#DC2626">for</span> node <span style="color:#DC2626">in</span> graph}
+    dist[src] = <span style="color:#6D28D9">0</span>
+    pq = [(<span style="color:#6D28D9">0</span>, src)]
+    <span style="color:#DC2626">while</span> pq:
+        d, u = heapq.heappop(pq)
+        <span style="color:#DC2626">for</span> v, w <span style="color:#DC2626">in</span> graph[u]:
+            <span style="color:#DC2626">if</span> d + w &lt; dist[v]:
+                dist[v] = d + w
+                heapq.heappush(pq, (dist[v], v))
+    <span style="color:#DC2626">return</span> dist`,
+            output: `$ python3 dijkstra.py
+Shortest distances from A:
+A: 0 | B: 4 | C: 2 | D: 7 | E: 9`,
+            viva: "Requires non-negative edge weights; priority queue yields O((V + E) log V) complexity.",
+          },
+        ],
+      },
+      cs203: {
+        code: "CS-203",
+        drivePath: "/labrepo/CS-203/",
+        zipName: "CS-203_Operating_Systems.zip",
+        fileCount: 3,
+        zipSize: "14.2 KB",
+        tabs: [
+          {
+            label: "Lab 03 · bankers.c",
+            filename: "bankers.c",
+            size: "2.1 KB",
+            codeHtml: `<span style="color:#71717A">/* Lab 03: Banker's Deadlock Avoidance */</span>
+<span style="color:#DC2626">bool</span> <span style="color:#B45309">isSafeState</span>(<span style="color:#1D4ED8">int</span> avail[], <span style="color:#1D4ED8">int</span> max[][R], <span style="color:#1D4ED8">int</span> alloc[][R]) {
+  <span style="color:#1D4ED8">int</span> work[R]; copy(avail, work);
+  <span style="color:#DC2626">for</span> (<span style="color:#1D4ED8">int</span> count = <span style="color:#6D28D9">0</span>; count &lt; P; count++) {
+    <span style="color:#1D4ED8">int</span> p = findRunnableProcess(work, max, alloc);
+    <span style="color:#DC2626">if</span> (p == -<span style="color:#6D28D9">1</span>) <span style="color:#DC2626">return</span> <span style="color:#6D28D9">false</span>;
+    addAllocationToWork(work, alloc[p]);
+    safeSeq[count] = p;
+  }
+  <span style="color:#DC2626">return</span> <span style="color:#6D28D9">true</span>;
+}`,
+            output: `$ gcc bankers.c -o bankers && ./bankers
+System is in a SAFE state.
+Safe Sequence: P1 -> P3 -> P4 -> P0 -> P2`,
+            viva: "Checks whether granting a resource request still leaves at least one execution order where all processes finish.",
+          },
+          {
+            label: "Lab 01 · round_robin.sh",
+            filename: "round_robin.sh",
+            size: "1.3 KB",
+            codeHtml: `<span style="color:#71717A">#!/usr/bin/env bash</span>
+<span style="color:#71717A"># Lab 01: CPU Scheduler Trace (Quantum = 4ms)</span>
+QUANTUM=<span style="color:#6D28D9">4</span>
+<span style="color:#DC2626">echo</span> <span style="color:#047857">"Scheduling P1(8ms), P2(4ms), P3(6ms)..."</span>
+./rr_sim --quantum <span style="color:#6D28D9">$QUANTUM</span> --input procs.csv`,
+            output: `$ bash round_robin.sh
+Avg Waiting Time:    5.33 ms
+Avg Turnaround Time: 11.33 ms`,
+            viva: "Smaller time quanta improve responsiveness at the cost of higher context-switch overhead.",
+          },
+        ],
+      },
+      cs205: {
+        code: "CS-205",
+        drivePath: "/labrepo/CS-205/",
+        zipName: "CS-205_DBMS_Practicals.zip",
+        fileCount: 3,
+        zipSize: "12.8 KB",
+        tabs: [
+          {
+            label: "Lab 05 · normalization.sql",
+            filename: "normalization.sql",
+            size: "1.6 KB",
+            codeHtml: `<span style="color:#71717A">-- Lab 05: BCNF Schema &amp; Indexed Lookup</span>
+<span style="color:#DC2626">CREATE TABLE</span> <span style="color:#B45309">enrollments</span> (
+  student_id <span style="color:#1D4ED8">INT REFERENCES</span> students(id),
+  course_code <span style="color:#1D4ED8">VARCHAR</span>(<span style="color:#6D28D9">12</span>) <span style="color:#1D4ED8">REFERENCES</span> courses(code),
+  grade <span style="color:#1D4ED8">CHAR</span>(<span style="color:#6D28D9">2</span>),
+  <span style="color:#DC2626">PRIMARY KEY</span> (student_id, course_code)
+);
+
+<span style="color:#DC2626">SELECT</span> course_code, <span style="color:#B45309">COUNT</span>(*) <span style="color:#DC2626">FROM</span> enrollments
+<span style="color:#DC2626">GROUP BY</span> course_code <span style="color:#DC2626">ORDER BY</span> <span style="color:#6D28D9">2</span> <span style="color:#DC2626">DESC</span>;`,
+            output: `psql> \i normalization.sql
+ course_code | count
+-------------+-------
+ CS-201      |    64
+ CS-205      |    58`,
+            viva: "BCNF eliminates transitive and partial dependencies so every determinant is a candidate key.",
+          },
+          {
+            label: "Lab 02 · bplus_index.py",
+            filename: "bplus_index.py",
+            size: "2.0 KB",
+            codeHtml: `<span style="color:#71717A"># Lab 02: Order-4 B+ Tree Range Scan</span>
+<span style="color:#DC2626">def</span> <span style="color:#B45309">range_query</span>(leaf, start_key, end_key):
+    results = []
+    <span style="color:#DC2626">while</span> leaf <span style="color:#DC2626">is not</span> <span style="color:#6D28D9">None</span>:
+        <span style="color:#DC2626">for</span> k, v <span style="color:#DC2626">in</span> zip(leaf.keys, leaf.values):
+            <span style="color:#DC2626">if</span> start_key &lt;= k &lt;= end_key:
+                results.append((k, v))
+        leaf = leaf.next_leaf
+    <span style="color:#DC2626">return</span> results`,
+            output: `$ python3 bplus_index.py
+Scanned 2 leaf pages -> 11 matching rows (1.2ms)`,
+            viva: "Linked leaf nodes allow B+ trees to answer range predicates sequentially without re-traversing internal nodes.",
+          },
+        ],
+      },
+    };
+
+    let currentSubjectKey = "cs201";
+    let currentTabIndex = 0;
+    let circleActive = false;
+    let exportTimer: number | null = null;
+
+    const subjectBtns = document.querySelectorAll<HTMLButtonElement>(".sb-subject-btn");
+    const tabListEl = document.getElementById("sb-tab-list");
+    const codeTitleEl = document.getElementById("sb-code-title");
+    const codeMetaEl = document.getElementById("sb-code-meta");
+    const codeBodyEl = document.getElementById("sb-code-body");
+    const outputBodyEl = document.getElementById("sb-output-body");
+    const vivaBodyEl = document.getElementById("sb-viva-body");
+    const drivePillBtn = document.getElementById("sb-drive-pill");
+    const drivePillText = document.getElementById("sb-drive-pill-text");
+    const driveDrawer = document.getElementById("sb-drive-drawer");
+    const driveDrawerPath = document.getElementById("sb-drawer-path");
+    const driveDrawerClose = document.getElementById("sb-drive-drawer-close");
+    const zipBtn = document.getElementById("sb-zip-btn");
+    const zipBtnText = document.getElementById("sb-zip-btn-text");
+    const zipStatus = document.getElementById("sb-zip-status");
+    const zipStatusText = document.getElementById("sb-zip-status-text");
+    const circleToggle = document.getElementById("sb-circle-toggle");
+    const circlePill = document.getElementById("sb-circle-pill");
+    const circleBack = document.getElementById("sb-circle-back");
+    const practicalView = document.getElementById("sb-practical-view");
+    const circleView = document.getElementById("sb-circle-view");
+
+    function render() {
+      const subject = SUBJECTS[currentSubjectKey];
+      const tab = subject.tabs[currentTabIndex] || subject.tabs[0];
+
+      subjectBtns.forEach((btn) => {
+        const isSelected = btn.dataset.subject === currentSubjectKey;
+        btn.setAttribute("aria-selected", String(isSelected));
+        btn.className = isSelected
+          ? "sb-subject-btn flex w-full items-center justify-between border-l-2 border-l-[#DC2626] bg-[#FEF2F2]/60 px-3 py-2.5 text-left transition-colors"
+          : "sb-subject-btn flex w-full items-center justify-between border-l-2 border-l-transparent bg-white px-3 py-2.5 text-left transition-colors hover:bg-[#FAFAFA]";
+        const badge = btn.querySelector("span:last-child");
+        if (badge) {
+          badge.textContent = isSelected ? "ACTIVE" : "DRIVE";
+          badge.className = isSelected
+            ? "lp-mono text-[10px] font-semibold text-[#DC2626]"
+            : "lp-mono text-[10px] text-[#71717A]";
+        }
+      });
+
+      if (drivePillText) {
+        drivePillText.innerHTML = `Synced to your Google Drive · <span class="lp-mono font-semibold text-emerald-900">${subject.drivePath}</span> · Zero Server File Retention`;
+      }
+      if (driveDrawerPath) {
+        driveDrawerPath.textContent = `My Drive${subject.drivePath}`;
+      }
+
+      if (tabListEl) {
+        tabListEl.innerHTML = subject.tabs
+          .map((t, idx) => {
+            const active = idx === currentTabIndex;
+            return `<button type="button" data-tab-index="${idx}" class="sb-file-tab border px-3 py-1.5 text-xs font-medium transition-colors ${
+              active
+                ? "border-[#09090B] bg-[#09090B] text-white"
+                : "border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#09090B] hover:text-[#09090B]"
+            }">${t.label}</button>`;
+          })
+          .join("");
+
+        tabListEl.querySelectorAll<HTMLButtonElement>(".sb-file-tab").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            currentTabIndex = Number(btn.dataset.tabIndex || 0);
+            render();
+          });
+        });
+      }
+
+      if (codeTitleEl) codeTitleEl.textContent = tab.filename;
+      if (codeMetaEl) codeMetaEl.textContent = `Drive file · ${tab.size}`;
+      if (codeBodyEl) codeBodyEl.innerHTML = tab.codeHtml;
+      if (outputBodyEl) outputBodyEl.textContent = tab.output;
+      if (vivaBodyEl) vivaBodyEl.textContent = tab.viva;
+    }
+
+    function setCircleView(active: boolean) {
+      circleActive = active;
+      circleToggle?.setAttribute("aria-pressed", String(active));
+      if (active) {
+        practicalView?.classList.add("hidden");
+        circleView?.classList.remove("hidden");
+        circleView?.classList.add("flex");
+        if (circlePill) {
+          circlePill.textContent = "OPEN";
+          circlePill.className = "lp-mono border border-emerald-700/30 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800";
+        }
+      } else {
+        circleView?.classList.add("hidden");
+        circleView?.classList.remove("flex");
+        practicalView?.classList.remove("hidden");
+        if (circlePill) {
+          circlePill.textContent = "VIEW";
+          circlePill.className = "lp-mono border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[10px] font-medium text-[#52525B]";
+        }
+      }
+    }
+
+    subjectBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentSubjectKey = btn.dataset.subject || "cs201";
+        currentTabIndex = 0;
+        if (circleActive) setCircleView(false);
+        zipStatus?.classList.add("hidden");
+        render();
+      });
+    });
+
+    circleToggle?.addEventListener("click", () => setCircleView(!circleActive));
+    circleBack?.addEventListener("click", () => setCircleView(false));
+
+    drivePillBtn?.addEventListener("click", () => {
+      driveDrawer?.classList.toggle("hidden");
+    });
+    driveDrawerClose?.addEventListener("click", () => {
+      driveDrawer?.classList.add("hidden");
+    });
+
+    zipBtn?.addEventListener("click", () => {
+      const subject = SUBJECTS[currentSubjectKey];
+      if (exportTimer) window.clearTimeout(exportTimer);
+      zipStatus?.classList.remove("hidden");
+      if (zipBtnText) zipBtnText.textContent = "Bundling Drive files...";
+      if (zipStatusText) {
+        zipStatusText.textContent = `Streaming ${subject.fileCount} files directly from your Google Drive (${subject.drivePath})...`;
+      }
+
+      exportTimer = window.setTimeout(() => {
+        if (zipBtnText) zipBtnText.textContent = "Simulate ZIP Export";
+        if (zipStatusText) {
+          zipStatusText.innerHTML = `<strong class="text-emerald-800">Ready:</strong> <span class="lp-mono">${subject.zipName}</span> (${subject.fileCount} files · ${subject.zipSize}) — assembled on-demand with zero server retention.`;
+        }
+      }, 650);
+    });
+
+    render();
+  })();
+</script>

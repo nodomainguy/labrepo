@@ -1,0 +1,171 @@
+---
+import Layout from "./Layout.astro";
+---
+
+<Layout
+  title="Architecture & About — labrepo"
+  description="How labrepo eliminates scattered lab files using Bring Your Own Storage (Google Drive BYOS), client-side E2EE Circles, and auditable open-source code."
+  canonicalPath="/about"
+>
+  <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+    <!-- Swiss Editorial Header -->
+    <header class="border border-[#E4E4E7] bg-white p-7 sm:p-10">
+      <div class="lp-mono inline-flex items-center gap-2 border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#DC2626]">
+        <span>Architecture &amp; Mission</span>
+      </div>
+
+      <h1 class="mt-5 max-w-4xl text-3xl font-extrabold tracking-[-0.04em] text-[#09090B] sm:text-5xl sm:leading-[1.02]">
+        Built to replace scattered WhatsApp zips and lost USB drives.
+      </h1>
+
+      <p class="mt-5 max-w-3xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
+        <span class="lp-wordmark text-[#09090B]">labrepo</span> gives computer science and engineering students a structured academic workspace for semester subjects, lab practicals, source code, terminal outputs, and viva notes—without surrendering file ownership to a proprietary cloud.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a
+          href="https://github.com/csxtausif/labrepo"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 bg-[#DC2626] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+        >
+          <span>Inspect Source on GitHub</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href="/privacy"
+          class="inline-flex items-center gap-2 border border-[#E4E4E7] bg-[#FAFAFA] px-5 py-2.5 text-xs font-semibold text-[#09090B] transition-colors hover:border-[#09090B]"
+        >
+          <span>Google Drive Privacy Policy</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- 3-Column Swiss Hairline Summary Matrix -->
+    <div class="mt-8 grid gap-px border border-[#E4E4E7] bg-[#E4E4E7] md:grid-cols-3">
+      <article class="bg-white p-6">
+        <div class="lp-mono text-xs font-semibold text-[#DC2626]">01 · The Problem</div>
+        <h2 class="mt-3 text-lg font-bold text-[#09090B]">Fragmented lab records</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#52525B]">
+          Before practical exams or viva evaluations, students dig through chat attachments, pendrives, and unnamed downloads folders to recover working code and outputs.
+        </p>
+      </article>
+
+      <article class="bg-white p-6">
+        <div class="lp-mono text-xs font-semibold text-[#DC2626]">02 · The Hierarchy</div>
+        <h2 class="mt-3 text-lg font-bold text-[#09090B]">Predictable academic structure</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#52525B]">
+          Every file lives inside a clear hierarchy—<strong class="text-[#09090B]">Session → Subject → Practical Work</strong>—with syntax-highlighted previews, search, and on-demand ZIP export.
+        </p>
+      </article>
+
+      <article class="bg-white p-6">
+        <div class="lp-mono text-xs font-semibold text-[#DC2626]">03 · The Principle</div>
+        <h2 class="mt-3 text-lg font-bold text-[#09090B]">Zero cloud lock-in</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#52525B]">
+          labrepo never sells storage tiers or traps coursework on private object buckets. Your personal Google Drive remains the canonical source of truth.
+        </p>
+      </article>
+    </div>
+
+    <!-- Swiss Technical Specification Rows -->
+    <div class="mt-8 divide-y divide-[#E4E4E7] border border-[#E4E4E7] bg-white">
+      <!-- BYOS Model -->
+      <section class="grid gap-6 p-7 sm:p-10 lg:grid-cols-12" aria-labelledby="byos-heading">
+        <div class="lg:col-span-4">
+          <span class="lp-mono inline-block border border-emerald-700/25 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            Data Sovereignty
+          </span>
+          <div class="lp-mono mt-3 text-xs text-[#71717A]">Scope: drive.file</div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <h2 id="byos-heading" class="text-2xl font-bold tracking-tight text-[#09090B]">
+            Bring-Your-Own-Storage (BYOS) via Google Drive
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+            When you connect Google Drive in <span class="lp-wordmark text-[#09090B]">labrepo</span>, the backend creates a dedicated <code class="border border-[#E4E4E7] bg-[#FAFAFA] px-1.5 py-0.5 text-[#09090B]">labrepo</code> workspace folder inside your Drive using Google's least-privilege <code class="border border-[#E4E4E7] bg-[#FAFAFA] px-1.5 py-0.5 text-[#09090B]">https://www.googleapis.com/auth/drive.file</code> scope.
+          </p>
+
+          <div class="mt-6 grid gap-px border border-[#E4E4E7] bg-[#E4E4E7] sm:grid-cols-2">
+            <div class="bg-[#FAFAFA] p-4">
+              <h3 class="text-sm font-bold text-[#09090B]">What stays on your Google Drive</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">
+                Every uploaded source file, dataset, PDF report, notebook, and attachment is streamed directly into your Drive folder. labrepo keeps zero redundant copies of your Drive files.
+              </p>
+            </div>
+            <div class="bg-[#FAFAFA] p-4">
+              <h3 class="text-sm font-bold text-[#09090B]">What stays in the workspace index</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">
+                Only lightweight indexing metadata (session/subject names, file titles, Drive object keys, and user auth identity) so search, soft-delete recovery, and previews stay instant.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- E2EE Circles -->
+      <section class="grid gap-6 p-7 sm:p-10 lg:grid-cols-12" aria-labelledby="e2ee-heading">
+        <div class="lg:col-span-4">
+          <span class="lp-mono inline-block border border-[#DC2626]/25 bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#DC2626]">
+            Client-Side Crypto
+          </span>
+          <div class="lp-mono mt-3 text-xs text-[#71717A]">WebCrypto · ECDH P-256</div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <h2 id="e2ee-heading" class="text-2xl font-bold tracking-tight text-[#09090B]">
+            End-to-End Encryption (E2EE) in Circles
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+            Students frequently collaborate on lab setups and viva prep with classmates. Inside <span class="lp-wordmark text-[#09090B]">labrepo</span> Circles, shared payloads and messages are protected by client-side End-to-End Encryption.
+          </p>
+
+          <ul class="mt-5 space-y-2.5 text-sm text-[#3F3F46]">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#DC2626]"></span>
+              <span><strong class="text-[#09090B]">Local Key Generation:</strong> Elliptic-curve (ECDH P-256) key pairs are generated in your browser via WebCrypto; private keys never leave your device.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#DC2626]"></span>
+              <span><strong class="text-[#09090B]">Encrypted Relay:</strong> The server exchanges public keys and routes encrypted payloads between verified Circle peers without access to plaintext content.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Open-Source Auditability -->
+      <section class="grid gap-6 p-7 sm:p-10 lg:grid-cols-12" aria-labelledby="oss-heading">
+        <div class="lg:col-span-4">
+          <span class="lp-mono inline-block border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#09090B]">
+            Open Source
+          </span>
+          <div class="lp-mono mt-3 text-xs text-[#71717A]">MIT License</div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <h2 id="oss-heading" class="text-2xl font-bold tracking-tight text-[#09090B]">
+            Open-Source Auditability
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+            Trust shouldn't rely on marketing promises. The complete frontend, backend API, Google Drive adapter, and E2EE Circle client code are published openly under the MIT License so students, educators, and Google OAuth reviewers can audit every line.
+          </p>
+          <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
+            <a
+              href="https://github.com/csxtausif/labrepo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 bg-[#09090B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626]"
+            >
+              <span>github.com/csxtausif/labrepo</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a href="/terms" class="text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
+              Terms of Service
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</Layout>

@@ -81,7 +81,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             <div class="relative w-8 h-8">
               <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                 <!-- Background Circle -->
-                <circle cx="18" cy="18" r="16" fill="none" class="stroke-current text-white/10" stroke-width="3.5"></circle>
+                <circle cx="18" cy="18" r="16" fill="none" class="stroke-current text-zinc-200" stroke-width="3.5"></circle>
                 <!-- Progress Circle -->
                 <circle id="progress-circle" cx="18" cy="18" r="16" fill="none" class="stroke-current text-primary" stroke-width="3.5" stroke-dasharray="100" stroke-dashoffset="100" stroke-linecap="round" style="transition: stroke-dashoffset 0.2s ease;"></circle>
               </svg>
@@ -120,9 +120,9 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             </button>
           </div>
         </div>
-        <div style="padding: 10px 16px; background: rgba(0,0,0,0.15); border-top: 1px solid var(--color-divider); display: flex; align-items: center; gap: 8px;">
+        <div style="padding: 10px 16px; background: #fafafa; border-top: 1px solid var(--color-divider); display: flex; align-items: center; gap: 8px; min-width: 0;">
            <i class="bi bi-file-earmark-text text-muted" id="preview-file-icon"></i>
-           <h3 class="text-body-strong truncate" id="preview-filename" style="margin: 0; font-size: 0.95rem;">Loading...</h3>
+           <h3 class="text-body-strong truncate" id="preview-filename" style="margin: 0; font-size: 0.95rem; min-width: 0; flex: 1;">Loading...</h3>
         </div>
       </div>
       
@@ -394,13 +394,20 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               currentObjectUrl = URL.createObjectURL(blob);
               
               if (ext === 'pdf') {
-                defaultContent.classList.add('hidden');
-                zoomContainer.classList.add('hidden');
-                notebookContainer.classList.add('hidden');
-                documentContainer.classList.add('hidden');
-                
-                defaultContent.classList.remove('hidden');
-                defaultContent.innerHTML = `<iframe src="${currentObjectUrl}" style="width: 100%; height: 100%; border: none;"></iframe>`;
+                const isMobileOrTouchPdf = window.matchMedia('(max-width: 768px)').matches || (navigator.maxTouchPoints > 0 && window.matchMedia('(max-width: 1024px)').matches);
+                if (isMobileOrTouchPdf) {
+                  defaultContent.classList.add('hidden');
+                  zoomContainer.classList.add('hidden');
+                  notebookContainer.classList.add('hidden');
+                  documentContainer.classList.remove('hidden');
+                  window.dispatchEvent(new CustomEvent('preview-document', { detail: { objectUrl: currentObjectUrl, extension: ext } }));
+                } else {
+                  zoomContainer.classList.add('hidden');
+                  notebookContainer.classList.add('hidden');
+                  documentContainer.classList.add('hidden');
+                  defaultContent.classList.remove('hidden');
+                  defaultContent.innerHTML = `<iframe src="${currentObjectUrl}#view=FitH" title="PDF preview" style="display: block; width: 100%; height: 100%; border: none;"></iframe>`;
+                }
               } else {
                 defaultContent.classList.add('hidden');
                 zoomContainer.classList.add('hidden');
@@ -463,11 +470,31 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
           }
         }
 
+        let isFullscreen = false;
+        function setFullscreen(next: boolean) {
+          isFullscreen = next;
+          const panel = document.getElementById('preview-panel');
+          const btnIcon = document.querySelector('#preview-fullscreen i') || document.querySelector('#preview-fullscreen svg');
+
+          if (isFullscreen) {
+            panel?.classList.add('preview-panel--fullscreen');
+            document.body.classList.add('preview-fullscreen');
+            btnIcon?.classList.remove('bi-arrows-angle-expand');
+            btnIcon?.classList.add('bi-arrows-angle-contract');
+          } else {
+            panel?.classList.remove('preview-panel--fullscreen');
+            document.body.classList.remove('preview-fullscreen');
+            btnIcon?.classList.remove('bi-arrows-angle-contract');
+            btnIcon?.classList.add('bi-arrows-angle-expand');
+          }
+        }
+
         function closePreview() {
           if (currentVideoPlayer) {
             currentVideoPlayer.dispose();
             currentVideoPlayer = null;
           }
+          setFullscreen(false);
           previewPanel.style.display = 'none';
           document.body.classList.remove('preview-open');
           currentPreviewId = null;
@@ -478,22 +505,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         }
 
         document.getElementById('preview-close')!.addEventListener('click', closePreview);
-        
-        let isFullscreen = false;
         document.getElementById('preview-fullscreen')!.addEventListener('click', () => {
-          isFullscreen = !isFullscreen;
-          const panel = document.getElementById('preview-panel');
-          const btnIcon = document.querySelector('#preview-fullscreen i') || document.querySelector('#preview-fullscreen svg');
-          
-          if (isFullscreen) {
-            panel?.classList.add('preview-panel--fullscreen');
-            btnIcon?.classList.remove('bi-arrows-angle-expand');
-            btnIcon?.classList.add('bi-arrows-angle-contract');
-          } else {
-            panel?.classList.remove('preview-panel--fullscreen');
-            btnIcon?.classList.remove('bi-arrows-angle-contract');
-            btnIcon?.classList.add('bi-arrows-angle-expand');
-          }
+          setFullscreen(!isFullscreen);
         });
         document.getElementById('preview-minimize')!.addEventListener('click', closePreview);
 
@@ -756,25 +769,31 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         right: 0;
         bottom: 0;
         width: 50%;
-        max-width: 700px;
-        background: var(--color-canvas);
-        border-left: 1px solid var(--color-divider);
+        max-width: 720px;
+        background: #ffffff;
+        border-left: 1px solid var(--color-ink);
         z-index: var(--z-preview-panel);
         display: flex;
         flex-direction: column;
-        animation: slideInRight 300ms ease-out;
-        box-shadow: -10px 0 35px rgba(0,0,0,.28);
+        animation: slideInRight 220ms ease-out;
+        box-shadow: -12px 0 36px rgba(9, 9, 11, 0.1);
       }
       .preview-panel--fullscreen {
         width: 100vw !important;
         max-width: 100vw !important;
         height: 100vh !important;
+        height: 100dvh !important;
         top: 0 !important;
         right: 0 !important;
         bottom: 0 !important;
         left: 0 !important;
+        border-left: none !important;
+        border-top: none !important;
         border-radius: 0 !important;
         z-index: var(--z-preview-fullscreen) !important;
+      }
+      .preview-panel--fullscreen .bottom-sheet-handle {
+        display: none !important;
       }
 
       .preview-panel__header {
@@ -783,7 +802,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         justify-content: space-between;
         padding: var(--space-4) var(--space-6);
         border-bottom: 1px solid var(--color-divider);
-        background: #1d1e23;
+        background: #ffffff;
         flex-shrink: 0;
       }
 
@@ -792,20 +811,16 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         min-height: 0;
         overflow-y: auto;
         padding: 0;
-        background: #0d1117; /* Dark background for code preview, matches github-dark */
-      }
-      
-      :root.dark .preview-panel__content {
-        background: #0d1117; /* Same */
+        background: #fafafa;
       }
 
       .preview-code {
         margin: 0;
         padding: var(--space-6);
-        font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-        font-size: 14px;
+        font-family: var(--font-mono);
+        font-size: 13.5px;
         line-height: 1.7;
-        color: #c9d1d9; /* Base github-dark text color */
+        color: #09090b;
         white-space: pre;
         overflow-x: auto;
         tab-size: 4;
@@ -821,8 +836,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
       .hljs-ln-numbers {
         user-select: none;
         text-align: right;
-        color: #484f58;
-        border-right: 1px solid #30363d;
+        color: #a1a1aa;
+        border-right: 1px solid #e4e4e7;
         vertical-align: top;
         padding-right: var(--space-4) !important;
         margin-right: var(--space-4) !important;
@@ -881,18 +896,19 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
       .supported-files-info {
         width: 22px;
         height: 22px;
-        border-radius: 999px;
+        border-radius: 0;
         border: 1px solid var(--color-divider);
-        background: var(--color-canvas);
-        color: var(--color-muted);
-        font-size: 12px;
+        background: #ffffff;
+        color: var(--color-ink-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
         line-height: 1;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+        transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
       }
 
       .supported-files-info:hover,
@@ -900,20 +916,20 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
       .supported-files-help.is-open .supported-files-info {
         background: var(--color-primary);
         border-color: var(--color-primary);
-        color: #fff;
+        color: #ffffff;
         outline: none;
       }
 
       .supported-files-popover {
         position: absolute;
-        top: calc(100% + 10px);
+        top: calc(100% + 8px);
         right: 0;
         z-index: 30;
         width: min(360px, 70vw);
-        background: var(--color-canvas);
-        border: 1px solid var(--color-divider);
-        border-radius: var(--radius-lg);
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
+        background: #ffffff;
+        border: 1px solid var(--color-ink);
+        border-radius: 0;
+        box-shadow: 0 12px 32px rgba(9, 9, 11, 0.14);
         padding: 12px 14px;
         display: none;
       }
@@ -974,15 +990,15 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         .preview-panel {
           width: 100%;
           max-width: none;
-          top: 114px;
-          height: calc(100dvh - 114px);
+          top: var(--preview-top, 114px);
+          height: calc(100dvh - var(--preview-top, 114px));
           max-height: none;
           border-left: none;
           border-top: 1px solid var(--color-divider);
           border-radius: var(--radius-lg) var(--radius-lg) 0 0;
           animation: slideUp 400ms cubic-bezier(0.16, 1, 0.3, 1);
           box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
-          z-index: 100;
+          z-index: 55;
           overflow: hidden;
         }
         .page-header { flex-direction: column; align-items: flex-start !important; gap: var(--space-4); }
@@ -1008,7 +1024,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
           overflow: hidden;
         }
         .preview-panel__header #preview-filename {
-          max-width: 120px;
+          max-width: none;
         }
       }
       @keyframes slideUp {

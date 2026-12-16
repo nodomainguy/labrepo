@@ -82,10 +82,10 @@ if (!userId) {
             .map((item: any) => {
               const daysColor =
                 item.remaining_days <= 1
-                  ? "#ff3b30"
+                  ? "#dc2626"
                   : item.remaining_days <= 3
-                    ? "#ff9500"
-                    : "#34c759";
+                    ? "#b45309"
+                    : "#047857";
               return `
               <div class="store-utility-card animate-fade-in mb-4" style="padding: var(--space-4) var(--space-6);">
                 <div class="flex items-center justify-between flex-wrap gap-4">
@@ -94,7 +94,7 @@ if (!userId) {
                     <div>
                       <div class="text-body-strong mb-1">${item.name}</div>
                       <div class="flex gap-4 items-center text-caption text-muted">
-                        <span class="btn--dark-utility p-1 rounded" style="background-color: ${daysColor}22; color: ${daysColor};">${item.remaining_days}d left</span>
+                        <span class="btn--dark-utility p-1 rounded" style="background-color: ${daysColor}14; color: ${daysColor}; border-color: ${daysColor}40;">${item.remaining_days}d left</span>
                         <span>${item.item_type}</span>
                         <span>Deleted ${new Date(item.deleted_at).toLocaleDateString()}</span>
                       </div>

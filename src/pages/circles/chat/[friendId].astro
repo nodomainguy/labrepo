@@ -54,7 +54,7 @@ const { friendId } = Astro.params;
           <button id="mobile-menu-btn" class="btn btn--ghost btn--sm">
             <i class="bi bi-three-dots-vertical"></i>
           </button>
-          <div id="mobile-menu" class="dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: var(--color-surface-pearl); border: 1px solid var(--color-divider); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 4px; min-width: 150px; z-index: 100;">
+          <div id="mobile-menu" class="dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid #09090b; border-radius: 0; box-shadow: 0 10px 28px rgba(9,9,11,0.12); padding: 4px; min-width: 150px; z-index: 100;">
             <button id="clear-chat-btn-mobile" class="btn btn--ghost" style="width: 100%; text-align: left; color: var(--color-error); justify-content: flex-start; gap: 8px; display: flex; align-items: center;">
               <i class="bi bi-trash"></i> Clear Chat
             </button>
@@ -95,7 +95,7 @@ const { friendId } = Astro.params;
 
   <div id="view-twice-lightbox" class="lightbox" style="display:none;">
     <span class="lightbox-close" style="z-index: 10;">&times;</span>
-    <div id="view-twice-content" style="pointer-events: auto; background: var(--color-surface-pearl); border: 1px solid var(--color-divider); padding: 16px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); min-width: 250px; max-width: 90vw; max-height: 90vh; overflow-y: auto;">
+    <div id="view-twice-content" style="pointer-events: auto; background: #ffffff; border: 1px solid #09090b; padding: 18px; border-radius: 0; box-shadow: 0 20px 50px rgba(9,9,11,0.22); min-width: 260px; max-width: 90vw; max-height: 90vh; overflow-y: auto; color: #09090b;">
     </div>
   </div>
 
@@ -105,14 +105,14 @@ const { friendId } = Astro.params;
 <style>
   .chat-layout-wrapper {
     display: flex;
-    height: calc(100dvh - 64px);
+    height: calc(100dvh - 60px);
     background: var(--color-canvas);
     color: var(--color-ink);
   }
   
   .chat-sidebar {
-    width: 280px;
-    background: var(--color-surface-pearl);
+    width: 260px;
+    background: #fafafa;
     display: flex;
     flex-direction: column;
     border-right: 1px solid var(--color-divider);
@@ -127,11 +127,11 @@ const { friendId } = Astro.params;
     align-items: center;
     padding: 0 20px;
     border-bottom: 1px solid var(--color-divider);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    background: #ffffff;
   }
 
   .sidebar-title {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 700;
     margin: 0;
   }
@@ -140,14 +140,16 @@ const { friendId } = Astro.params;
     padding: 10px;
     display: flex;
     flex-direction: column;
+    gap: 2px;
   }
 
   .badge {
     background: var(--color-primary);
-    color: #fff;
-    font-size: 0.75rem;
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
     padding: 2px 6px;
-    border-radius: 12px;
+    border-radius: 0;
     margin-left: auto;
     font-weight: 700;
   }
@@ -157,16 +159,16 @@ const { friendId } = Astro.params;
     align-items: center;
     gap: 12px;
     padding: 10px 12px;
-    border-radius: 6px;
+    border-radius: 0;
     color: var(--color-ink-muted);
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 500;
     transition: background 0.15s, color 0.15s;
   }
 
   .nav-item:hover {
-    background: rgba(255,255,255,0.05);
+    background: #f4f4f5;
     color: var(--color-ink);
   }
 
@@ -175,7 +177,7 @@ const { friendId } = Astro.params;
     flex-direction: column;
     flex-grow: 1;
     height: 100%;
-    background: var(--color-surface-tile);
+    background: #fafafa;
     overflow: hidden;
   }
 
@@ -192,13 +194,12 @@ const { friendId } = Astro.params;
     height: 60px;
     min-height: 60px;
     max-height: 60px;
-    background: var(--color-surface-pearl);
+    background: #ffffff;
     border-bottom: 1px solid var(--color-divider);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
     display: flex;
     align-items: center;
     padding: 0 16px;
-    gap: 16px;
+    gap: 14px;
     z-index: 10;
   }
 
@@ -260,18 +261,17 @@ const { friendId } = Astro.params;
     padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: var(--color-canvas);
+    gap: 10px;
+    background: #fafafa;
   }
 
   .message {
     max-width: 75%;
-    padding: 8px 14px;
-    border-radius: 18px;
-    font-size: 0.95rem;
-    line-height: 1.4;
+    padding: 10px 14px;
+    border-radius: 0;
+    font-size: 0.92rem;
+    line-height: 1.45;
     word-wrap: break-word;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
     display: flex;
     flex-direction: column;
   }
@@ -283,42 +283,42 @@ const { friendId } = Astro.params;
   }
 
   .msg-time {
+    font-family: var(--font-mono);
     font-size: 0.65rem;
     opacity: 0.7;
     align-self: flex-end;
-    margin-top: 2px;
+    margin-top: 4px;
   }
 
   .message.sent {
     align-self: flex-end;
-    background: var(--color-primary);
-    color: white;
-    border-bottom-right-radius: 4px;
+    background: #09090b;
+    color: #ffffff;
+    border: 1px solid #09090b;
   }
 
   .message.received {
     align-self: flex-start;
-    background: var(--color-surface-pearl);
+    background: #ffffff;
     color: var(--color-ink);
     border: 1px solid var(--color-divider);
-    border-bottom-left-radius: 4px;
   }
   
   .file-attachment {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(0,0,0,0.1);
-    padding: 12px;
-    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    padding: 10px 12px;
+    border-radius: 0;
     text-decoration: none;
     color: inherit;
     margin-top: 4px;
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
     cursor: pointer;
   }
   .message.received .file-attachment {
-    background: rgba(0,0,0,0.03);
+    background: #fafafa;
     border: 1px solid var(--color-divider);
   }
   
@@ -516,8 +516,8 @@ const { friendId } = Astro.params;
 
   .chat-input-area {
     padding: 12px 16px;
-    background: transparent;
-    border-top: none;
+    background: #ffffff;
+    border-top: 1px solid var(--color-divider);
     position: sticky;
     bottom: 0;
     width: 100%;
@@ -526,18 +526,17 @@ const { friendId } = Astro.params;
   .chat-form {
     display: flex;
     gap: 8px;
-    align-items: flex-end;
+    align-items: center;
   }
 
   .input-wrapper {
     flex-grow: 1;
     display: flex;
     align-items: center;
-    background: var(--color-surface-pearl);
-    border-radius: 24px;
-    padding: 4px 8px 4px 16px;
+    background: #fafafa;
+    border-radius: 0;
+    padding: 2px 6px 2px 14px;
     border: 1px solid var(--color-divider);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
 
   .chat-input {
@@ -547,7 +546,7 @@ const { friendId } = Astro.params;
     padding: 10px 0px;
     color: var(--color-ink);
     outline: none;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
   }
   
   .chat-input:focus,
@@ -561,9 +560,9 @@ const { friendId } = Astro.params;
   }
   
   .attachment-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    border-radius: 0;
     color: var(--color-ink-muted);
     flex-shrink: 0;
     display: flex;
@@ -573,17 +572,16 @@ const { friendId } = Astro.params;
   }
   
   .send-btn {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    border-radius: 0;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: var(--color-primary);
-    color: white;
-    border: none;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    color: #ffffff;
+    border: 1px solid var(--color-primary);
     padding: 0;
   }
 </style>

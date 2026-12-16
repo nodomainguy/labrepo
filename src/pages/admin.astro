@@ -175,7 +175,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <ul id="audit-list" class="admin-list" style="max-height: 380px; overflow-y: auto;">
                 <li class="admin-list__placeholder text-muted text-caption">Loading...</li>
               </ul>
-              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: rgba(255,255,255,.01);">
+              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: #fafafa;">
                 <button id="audit-prev" class="btn btn--sm btn--ghost">Previous</button>
                 <button id="audit-next" class="btn btn--sm btn--ghost">Next</button>
               </div>
@@ -189,7 +189,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <ul id="flag-list" class="admin-list" style="max-height: 380px; overflow-y: auto;">
                 <li class="admin-list__placeholder text-muted text-caption">Loading...</li>
               </ul>
-              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: rgba(255,255,255,.01);">
+              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: #fafafa;">
                 <button id="flag-prev" class="btn btn--sm btn--ghost">Previous</button>
                 <button id="flag-next" class="btn btn--sm btn--ghost">Next</button>
               </div>
@@ -206,7 +206,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
             <button class="btn btn--primary btn--sm" id="btn-create-announcement"><i class="bi bi-plus-lg"></i> New</button>
           </div>
 
-          <div id="announcement-form-container" class="admin-card mb-6" style="display: none; text-align: left; background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(0,0,0,0.1)); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 8px 32px rgba(0,0,0,0.15); border-radius: var(--radius-lg);">
+          <div id="announcement-form-container" class="admin-card mb-6" style="display: none; text-align: left; background: #ffffff; border: 1px solid var(--color-ink); border-radius: 0;">
             <div class="flex items-center justify-between mb-5">
               <h3 class="text-body-strong m-0 text-[1.1rem]" id="announcement-form-title">Create Announcement</h3>
             </div>
@@ -214,16 +214,16 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <input type="hidden" id="announcement-id" />
               <div class="form-group">
                 <label class="form-label text-muted text-sm font-medium mb-1">Title <span class="text-danger">*</span></label>
-                <input type="text" id="announcement-title" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40" required />
+                <input type="text" id="announcement-title" class="input w-full" required />
               </div>
               <div class="form-group">
                 <label class="form-label text-muted text-sm font-medium mb-1">Message <span class="text-danger">*</span></label>
-                <textarea id="announcement-message" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40" rows="3" required></textarea>
+                <textarea id="announcement-message" class="input w-full" rows="3" required></textarea>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div class="form-group">
                   <label class="form-label text-muted text-sm font-medium mb-1">Type</label>
-                  <select id="announcement-type" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40">
+                  <select id="announcement-type" class="input w-full">
                     <option value="info">Info</option>
                     <option value="success">Success</option>
                     <option value="warning">Warning</option>
@@ -232,7 +232,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                 </div>
                 <div class="form-group">
                   <label class="form-label text-muted text-sm font-medium mb-1">Status</label>
-                  <select id="announcement-status" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40">
+                  <select id="announcement-status" class="input w-full">
                     <option value="1">Active</option>
                     <option value="0">Inactive</option>
                   </select>
@@ -241,11 +241,11 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div class="form-group">
                   <label class="form-label text-muted text-sm font-medium mb-1">Action URL (Optional)</label>
-                  <input type="url" id="announcement-url" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40" placeholder="https://..." />
+                  <input type="url" id="announcement-url" class="input w-full" placeholder="https://..." />
                 </div>
                 <div class="form-group">
                   <label class="form-label text-muted text-sm font-medium mb-1">Action Label</label>
-                  <input type="text" id="announcement-url-label" class="input w-full px-4 py-3 rounded-md border-[rgba(255,255,255,0.1)] focus:border-primary bg-black/40" placeholder="Learn more" />
+                  <input type="text" id="announcement-url-label" class="input w-full" placeholder="Learn more" />
                 </div>
               </div>
               <div class="flex gap-3 mt-2">
@@ -323,11 +323,11 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <div class="p-5 flex flex-col gap-6">
                 <p class="text-caption text-muted m-0">Upload a default social preview image (1200x630px recommended).</p>
                 
-                <div class="og-preview-card border border-divider rounded-xl overflow-hidden bg-surface">
-                  <div class="aspect-video bg-surface-hover relative flex items-center justify-center text-ink-muted" id="og-image-preview">
+                <div class="og-preview-card border border-[#e4e4e7] overflow-hidden bg-[#fafafa]">
+                  <div class="aspect-video bg-[#f4f4f5] relative flex items-center justify-center text-[#71717a]" id="og-image-preview">
                     No image uploaded
                   </div>
-                  <div class="p-4 border-t border-divider">
+                  <div class="p-4 border-t border-[#e4e4e7] bg-white">
                     <div class="text-caption text-muted whitespace-nowrap overflow-hidden text-ellipsis mb-1" id="og-site-name">{displayUrl}</div>
                     <div class="text-body-strong whitespace-nowrap overflow-hidden text-ellipsis mb-1" id="og-preview-title">{defaultSEO.title}</div>
                     <div class="text-caption text-muted line-clamp-2" id="og-preview-desc">{defaultSEO.description}</div>
@@ -335,7 +335,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                 </div>
 
                 <form id="seo-image-form" class="flex flex-col gap-6">
-                  <div class="flex items-center gap-4 bg-surface p-3 border border-divider rounded-xl">
+                  <div class="flex items-center gap-4 bg-[#fafafa] p-3 border border-[#e4e4e7]">
                     <label for="seo-image" class="btn btn--dark-utility m-0 whitespace-nowrap cursor-pointer">
                       <i class="bi bi-folder2-open mr-2"></i> Choose File
                     </label>
@@ -690,18 +690,18 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               return;
             }
             list.innerHTML = res.announcements.map((a: any) => `
-              <div class="border-b border-white/10 p-4 flex items-center justify-between gap-4">
+              <div class="border-b border-[#e4e4e7] p-4 flex items-center justify-between gap-4">
                 <div>
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="hawkins-badge" style="background: var(--color-surface-hover); color: var(--color-ink-muted); font-size: 0.6rem; padding: 2px 8px;">${a.type.toUpperCase()}</span>
+                    <span class="admin-badge admin-badge--info" style="font-size: 0.65rem;">${a.type.toUpperCase()}</span>
                     <strong class="text-body-strong">${a.title}</strong>
-                    ${a.isActive ? '<span style="color: #49b87a; font-size: 0.8rem;"><i class="bi bi-check-circle-fill"></i> Active</span>' : '<span class="text-muted" style="font-size: 0.8rem;">Inactive</span>'}
+                    ${a.isActive ? '<span style="color: var(--color-success); font-size: 0.8rem; font-weight: 600;"><i class="bi bi-check-circle-fill"></i> Active</span>' : '<span class="text-muted" style="font-size: 0.8rem;">Inactive</span>'}
                   </div>
                   <p class="text-caption text-muted">${a.message}</p>
                 </div>
                 <div class="flex gap-2 shrink-0">
                   <button class="btn btn--secondary-pill btn--sm btn-edit-ann" data-id="${a.id}" data-json='${JSON.stringify(a).replace(/'/g, "&#39;")}'>Edit</button>
-                  <button class="btn btn--ghost btn--sm btn-delete-ann" data-id="${a.id}" style="color: #ff6666;"><i class="bi bi-trash3"></i></button>
+                  <button class="btn btn--ghost btn--sm btn-delete-ann" data-id="${a.id}" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                 </div>
               </div>
             `).join('');
@@ -1135,10 +1135,11 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       /* Admin kicker */
       .admin-kicker {
         margin-bottom: 6px;
-        color: #b37a7a;
-        font-size: .7rem;
+        color: var(--color-primary);
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
         font-weight: 700;
-        letter-spacing: .12em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
       }
 
@@ -1147,86 +1148,87 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         padding: var(--space-8);
         text-align: center;
         border: 1px solid var(--color-divider);
-        border-radius: var(--radius-lg);
-        background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.02));
-        box-shadow: var(--shadow-product);
+        border-radius: 0;
+        background: #ffffff;
       }
       .admin-card--hero { padding: var(--space-12) var(--space-8); }
       .admin-card__icon-badge {
         display: inline-grid; place-items: center;
-        width: 56px; height: 56px; margin-bottom: var(--space-6);
-        color: var(--color-primary-on-dark); background: var(--color-primary-soft);
-        border-radius: 18px; font-size: 1.5rem;
+        width: 52px; height: 52px; margin-bottom: var(--space-6);
+        color: var(--color-primary); background: var(--color-primary-soft);
+        border: 1px solid rgba(220, 38, 38, 0.25);
+        border-radius: 0; font-size: 1.4rem;
       }
 
       /* Tabs */
       .admin-tabs {
-        display: flex; gap: 4px; padding: 4px;
-        background: rgba(255,255,255,.04);
+        display: flex; gap: 2px; padding: 4px;
+        background: #fafafa;
         border: 1px solid var(--color-divider);
-        border-radius: var(--radius-sm);
+        border-radius: 0;
         overflow-x: auto;
       }
       .admin-tab {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 9px 16px; border: none; border-radius: 8px;
+        padding: 9px 16px; border: none; border-radius: 0;
         background: transparent; color: var(--color-ink-muted);
-        font-size: .85rem; font-weight: 600; cursor: pointer;
+        font-size: 0.84rem; font-weight: 600; cursor: pointer;
         transition: all var(--transition-fast); white-space: nowrap;
       }
-      .admin-tab:hover { color: var(--color-ink); background: rgba(255,255,255,.06); }
-      .admin-tab.active { color: #fff; background: var(--color-primary-soft); }
-      .admin-tab i { font-size: .9em; }
+      .admin-tab:hover { color: var(--color-ink); background: #f4f4f5; }
+      .admin-tab.active { color: #ffffff; background: #09090b; }
+      .admin-tab i { font-size: 0.9em; }
 
       /* Stat cards */
       .admin-stat-card {
-        display: flex; align-items: center; gap: 14px; padding: 20px;
-        border: 1px solid var(--color-divider); border-radius: var(--radius-md);
-        background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
-        transition: transform var(--transition-fast), border-color var(--transition-fast);
+        display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+        border: 1px solid var(--color-divider); border-radius: 0;
+        background: #ffffff;
+        transition: border-color var(--transition-fast);
       }
-      .admin-stat-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.22); }
+      .admin-stat-card:hover { border-color: var(--color-ink); }
       .admin-stat-card--compact { padding: 14px 18px; gap: 12px; }
       .admin-stat-card__icon {
-        display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px;
-        border-radius: 12px; font-size: 1.1rem;
-        color: var(--color-primary-on-dark); background: var(--color-primary-soft);
+        display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px;
+        border-radius: 0; font-size: 1.05rem;
+        color: var(--color-primary); background: var(--color-primary-soft);
+        border: 1px solid rgba(220, 38, 38, 0.2);
       }
-      .admin-stat-card__icon--warning { color: var(--color-warning); background: rgba(246, 182, 83, .14); }
-      .admin-stat-card__icon--info { color: #7dabf8; background: rgba(125, 171, 248, .12); }
+      .admin-stat-card__icon--warning { color: var(--color-warning); background: #fffbeb; border-color: rgba(180, 83, 9, 0.25); }
+      .admin-stat-card__icon--info { color: #1d4ed8; background: #eff6ff; border-color: rgba(29, 78, 216, 0.25); }
       .admin-stat-card__value {
-        font-family: var(--font-display); font-size: 1.55rem; font-weight: 700;
-        letter-spacing: -.04em; line-height: 1.15; color: var(--color-ink);
+        font-family: var(--font-display); font-size: 1.5rem; font-weight: 700;
+        letter-spacing: -0.04em; line-height: 1.15; color: var(--color-ink);
       }
       .admin-stat-card__value--sm { font-size: 1.1rem; }
 
       /* Panel sections */
       .admin-panel-section {
-        border: 1px solid var(--color-divider); border-radius: var(--radius-md);
-        background: rgba(255,255,255,.025); overflow: hidden;
+        border: 1px solid var(--color-divider); border-radius: 0;
+        background: #ffffff; overflow: hidden;
       }
       .admin-panel-section__header {
         display: flex; align-items: center; justify-content: space-between;
-        gap: 12px; padding: 16px 20px;
-        border-bottom: 1px solid var(--color-divider); background: rgba(255,255,255,.03);
+        gap: 12px; padding: 14px 20px;
+        border-bottom: 1px solid var(--color-divider); background: #fafafa;
       }
-      .admin-panel-section__header h2 { font-size: .92rem; }
-      .admin-panel-section__header h2 i { margin-right: 6px; color: var(--color-ink-muted); font-size: .85em; }
+      .admin-panel-section__header h2 { font-size: 0.9rem; }
+      .admin-panel-section__header h2 i { margin-right: 6px; color: var(--color-ink-muted); font-size: 0.85em; }
 
       /* Admin list */
       .admin-list { list-style: none; margin: 0; padding: 0; }
       .admin-list__item {
         display: flex; align-items: flex-start; gap: 12px;
-        padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,.05);
+        padding: 12px 20px; border-bottom: 1px solid var(--color-divider);
         transition: background var(--transition-fast);
       }
       .admin-list__item:last-child { border-bottom: none; }
-      .admin-list__item:hover { background: rgba(255,255,255,.03); }
+      .admin-list__item:hover { background: #fafafa; }
       .admin-list__item--flag { align-items: center; }
       .admin-list__item-icon {
         display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px;
-        border-radius: 8px; font-size: .82rem;
-        color: var(--color-ink-muted); background: rgba(255,255,255,.05);
+        border-radius: 0; font-size: 0.82rem;
+        color: var(--color-ink-muted); background: #f4f4f5;
       }
       .admin-list__item-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .admin-list__placeholder { padding: 28px 20px; text-align: center; }
@@ -1234,34 +1236,33 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       /* Badges */
       .admin-badge {
         display: inline-flex; align-items: center; padding: 2px 8px;
-        border-radius: var(--radius-pill); font-size: .7rem; font-weight: 700;
-        letter-spacing: .03em; text-transform: uppercase;
+        border-radius: 0; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+        letter-spacing: 0.04em; text-transform: uppercase;
       }
-      .admin-badge--danger { color: var(--color-danger); background: rgba(255, 102, 102, .14); }
-      .admin-badge--warning { color: var(--color-warning); background: rgba(246, 182, 83, .14); }
-      .admin-badge--info { color: #7dabf8; background: rgba(125, 171, 248, .12); }
-      .admin-badge--success { color: var(--color-success); background: rgba(73, 184, 122, .14); }
+      .admin-badge--danger { color: var(--color-danger); background: #fef2f2; border: 1px solid rgba(220, 38, 38, 0.25); }
+      .admin-badge--warning { color: var(--color-warning); background: #fffbeb; border: 1px solid rgba(180, 83, 9, 0.25); }
+      .admin-badge--info { color: #1d4ed8; background: #eff6ff; border: 1px solid rgba(29, 78, 216, 0.25); }
+      .admin-badge--success { color: var(--color-success); background: #ecfdf5; border: 1px solid rgba(4, 120, 87, 0.25); }
 
       /* Danger button */
       .btn--danger {
-        color: #fff; background: rgba(255, 102, 102, .18); border-color: rgba(255, 102, 102, .38);
+        color: var(--color-danger); background: #fef2f2; border-color: rgba(220, 38, 38, 0.35);
       }
       .btn--danger:hover {
-        background: rgba(255, 70, 70, .3); border-color: rgba(255, 102, 102, .55);
-        box-shadow: 0 8px 22px rgba(255, 70, 70, .15);
+        color: #ffffff; background: var(--color-danger); border-color: var(--color-danger);
       }
 
       /* ===== USER LIST ===== */
       .admin-user-row {
         display: flex; align-items: center; justify-content: space-between;
         gap: 16px; padding: 16px 20px;
-        border-bottom: 1px solid rgba(255,255,255,.05);
+        border-bottom: 1px solid var(--color-divider);
         transition: background var(--transition-fast);
       }
       .admin-user-row:last-child { border-bottom: none; }
-      .admin-user-row:hover { background: rgba(255,255,255,.03); }
-      .admin-user-row--suspended { background: rgba(255, 102, 102, .04); }
-      .admin-user-row--suspended:hover { background: rgba(255, 102, 102, .07); }
+      .admin-user-row:hover { background: #fafafa; }
+      .admin-user-row--suspended { background: #fef2f2; }
+      .admin-user-row--suspended:hover { background: #fee2e2; }
 
       .admin-user-row__main {
         display: flex; align-items: center; justify-content: space-between;
@@ -1270,16 +1271,16 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       .admin-user-row__identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
       .admin-user-row__avatar {
         display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
-        border-radius: 10px; font-size: 1rem;
-        color: var(--color-ink-muted); background: rgba(255,255,255,.06);
+        border-radius: 0; font-size: 1rem;
+        color: var(--color-ink-muted); background: #f4f4f5; border: 1px solid var(--color-divider);
       }
       .admin-user-row__avatar--suspended {
-        color: var(--color-danger); background: rgba(255, 102, 102, .12);
+        color: var(--color-danger); background: #fef2f2; border-color: rgba(220, 38, 38, 0.3);
       }
       .admin-user-row__info { min-width: 0; }
       .admin-user-row__id {
-        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-        font-size: .78rem; letter-spacing: -.01em;
+        font-family: var(--font-mono);
+        font-size: 0.78rem; letter-spacing: -0.01em;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         max-width: 220px; display: inline-block; vertical-align: middle;
       }
@@ -1288,7 +1289,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       .admin-user-row__stat {
         display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px;
       }
-      .admin-user-row__actions { flex-shrink: 0; }
+      .admin-user-row__actions { flex-shrink: 0; display: flex; gap: 6px; }
 
       /* ===== LEARN SECTION ===== */
       .admin-learn-grid {
@@ -1296,39 +1297,39 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         gap: 16px;
       }
       .admin-learn-card {
-        padding: 24px; border: 1px solid var(--color-divider); border-radius: var(--radius-md);
-        background: rgba(255,255,255,.025);
+        padding: 24px; border: 1px solid var(--color-divider); border-radius: 0;
+        background: #ffffff;
         transition: border-color var(--transition-fast);
       }
-      .admin-learn-card:hover { border-color: rgba(255,255,255,.16); }
+      .admin-learn-card:hover { border-color: var(--color-ink); }
       .admin-learn-card__header {
         display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
       }
       .admin-learn-card__header h3 { font-size: 1rem; font-weight: 700; }
       .admin-learn-card__icon {
         display: grid; place-items: center; width: 36px; height: 36px;
-        border-radius: 10px; font-size: .95rem;
-        color: var(--color-primary-on-dark); background: var(--color-primary-soft);
+        border-radius: 0; font-size: 0.95rem;
+        color: var(--color-primary); background: var(--color-primary-soft);
       }
-      .admin-learn-card__icon--danger { color: var(--color-danger); background: rgba(255, 102, 102, .14); }
-      .admin-learn-card__icon--success { color: var(--color-success); background: rgba(73, 184, 122, .14); }
-      .admin-learn-card__icon--info { color: #7dabf8; background: rgba(125, 171, 248, .12); }
+      .admin-learn-card__icon--danger { color: var(--color-danger); background: #fef2f2; }
+      .admin-learn-card__icon--success { color: var(--color-success); background: #ecfdf5; }
+      .admin-learn-card__icon--info { color: #1d4ed8; background: #eff6ff; }
 
-      .admin-learn-card p { font-size: .88rem; line-height: 1.6; color: var(--color-ink-muted); margin-top: 8px; }
+      .admin-learn-card p { font-size: 0.88rem; line-height: 1.6; color: var(--color-ink-muted); margin-top: 8px; }
       .admin-learn-card p strong { color: var(--color-ink); }
       .admin-learn-card code {
-        padding: 1px 6px; border-radius: 4px;
-        background: rgba(255,255,255,.08); font-size: .8em; font-family: 'SFMono-Regular', Consolas, monospace;
+        padding: 1px 6px; border-radius: 0;
+        background: #f4f4f5; border: 1px solid var(--color-divider); font-size: 0.8em; font-family: var(--font-mono);
       }
 
       .admin-learn-card__rules { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
       .admin-learn-rule {
         display: flex; align-items: flex-start; gap: 10px;
-        padding: 12px; border-radius: 10px; background: rgba(255,255,255,.03);
-        border: 1px solid rgba(255,255,255,.06);
+        padding: 12px; border-radius: 0; background: #fafafa;
+        border: 1px solid var(--color-divider);
       }
-      .admin-learn-rule strong { color: var(--color-ink); font-size: .85rem; display: block; margin-bottom: 2px; }
-      .admin-learn-rule p { margin: 0; font-size: .8rem; line-height: 1.5; }
+      .admin-learn-rule strong { color: var(--color-ink); font-size: 0.85rem; display: block; margin-bottom: 2px; }
+      .admin-learn-rule p { margin: 0; font-size: 0.8rem; line-height: 1.5; }
 
       .admin-learn-card__list {
         list-style: none; padding: 0; margin: 10px 0 0;
@@ -1336,32 +1337,32 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       }
       .admin-learn-card__list li {
         display: flex; align-items: center; gap: 8px;
-        font-size: .85rem; color: var(--color-ink-muted);
+        font-size: 0.85rem; color: var(--color-ink-muted);
       }
-      .admin-learn-card__list li i { font-size: .8rem; color: var(--color-success); }
+      .admin-learn-card__list li i { font-size: 0.8rem; color: var(--color-success); }
       .admin-learn-card__list li .text-danger { color: var(--color-danger) !important; }
 
       .admin-learn-card__table {
         display: flex; flex-direction: column; gap: 0; margin-top: 10px;
-        border: 1px solid rgba(255,255,255,.06); border-radius: 10px; overflow: hidden;
+        border: 1px solid var(--color-divider); border-radius: 0; overflow: hidden;
       }
       .admin-learn-card__table > div {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 8px 14px; font-size: .83rem;
-        border-bottom: 1px solid rgba(255,255,255,.05);
+        padding: 8px 14px; font-size: 0.83rem;
+        border-bottom: 1px solid var(--color-divider);
       }
       .admin-learn-card__table > div:last-child { border-bottom: none; }
-      .admin-learn-card__table > div:nth-child(odd) { background: rgba(255,255,255,.02); }
+      .admin-learn-card__table > div:nth-child(odd) { background: #fafafa; }
 
       .admin-learn-card__tags {
         display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
       }
       .admin-ext-tag {
-        padding: 3px 8px; border-radius: 6px; font-size: .75rem; font-weight: 600;
-        font-family: 'SFMono-Regular', Consolas, monospace;
-        background: rgba(255,255,255,.06); color: var(--color-ink-muted);
+        padding: 3px 8px; border-radius: 0; font-size: 0.75rem; font-weight: 600;
+        font-family: var(--font-mono);
+        background: #fafafa; border: 1px solid var(--color-divider); color: var(--color-ink-muted);
       }
-      .admin-ext-tag--more { color: var(--color-primary-on-dark); background: var(--color-primary-soft); }
+      .admin-ext-tag--more { color: var(--color-primary); background: var(--color-primary-soft); border-color: rgba(220, 38, 38, 0.25); }
 
       /* Utility overrides */
       .py-12 { padding-block: 48px; }

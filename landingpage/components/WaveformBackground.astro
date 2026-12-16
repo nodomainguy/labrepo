@@ -1,0 +1,238 @@
+---
+// Full-bleed ambient kinetic waveform canvas background (Light Swiss Palette)
+---
+
+<div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+  <canvas id="lp-waveform-canvas" class="block h-full w-full"></canvas>
+
+  <!-- Subtle Swiss paper vignette so foreground ink stays razor-sharp -->
+  <div
+    class="absolute inset-0"
+    style="background: radial-gradient(circle at 50% 20%, rgba(250, 250, 250, 0.08) 0%, rgba(250, 250, 250, 0.65) 62%, rgba(250, 250, 250, 0.95) 100%), linear-gradient(180deg, rgba(250, 250, 250, 0.3) 0%, rgba(250, 250, 250, 0.12) 34%, rgba(250, 250, 250, 0.88) 85%, #FAFAFA 100%);"
+  ></div>
+</div>
+
+<!-- Discreet bottom-right waveform toggle -->
+<div class="fixed bottom-4 right-4 z-40">
+  <button
+    type="button"
+    id="lp-waveform-toggle"
+    aria-pressed="false"
+    class="inline-flex items-center gap-2 border border-[#E4E4E7] bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-[#3F3F46] shadow-xs backdrop-blur-md transition-colors hover:border-[#09090B] hover:text-[#09090B]"
+  >
+    <span id="lp-waveform-dot" class="h-1.5 w-1.5 rounded-full bg-[#DC2626]"></span>
+    <span id="lp-waveform-label" class="lp-mono">Waveform: On</span>
+  </button>
+</div>
+
+<script>
+  (() => {
+    const canvas = document.getElementById("lp-waveform-canvas") as HTMLCanvasElement | null;
+    const toggleBtn = document.getElementById("lp-waveform-toggle") as HTMLButtonElement | null;
+    const labelEl = document.getElementById("lp-waveform-label");
+    const dotEl = document.getElementById("lp-waveform-dot");
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let userPaused = motionQuery.matches;
+    let rafId: number | null = null;
+    let phase = 0;
+    let pointerX = 0.5;
+    let pointerY = 0.35;
+    let scrollFactor = 0;
+    let width = 0;
+    let height = 0;
+
+    interface WaveLayer {
+      amplitude: number;
+      frequency: number;
+      speed: number;
+      phaseOffset: number;
+      yRatio: number;
+      color: string;
+      lineWidth: number;
+      harmonic: number;
+    }
+
+    const layers: WaveLayer[] = [
+      {
+        amplitude: 50,
+        frequency: 0.0022,
+        speed: 0.011,
+        phaseOffset: 0.0,
+        yRatio: 0.33,
+        color: "rgba(220, 38, 38, 0.16)",
+        lineWidth: 1.5,
+        harmonic: 0.42,
+      },
+      {
+        amplitude: 66,
+        frequency: 0.0017,
+        speed: 0.0085,
+        phaseOffset: 1.4,
+        yRatio: 0.41,
+        color: "rgba(185, 28, 28, 0.10)",
+        lineWidth: 1.8,
+        harmonic: 0.55,
+      },
+      {
+        amplitude: 38,
+        frequency: 0.0029,
+        speed: 0.014,
+        phaseOffset: 2.6,
+        yRatio: 0.37,
+        color: "rgba(239, 68, 68, 0.11)",
+        lineWidth: 1.1,
+        harmonic: 0.35,
+      },
+      {
+        amplitude: 54,
+        frequency: 0.0014,
+        speed: 0.007,
+        phaseOffset: 3.9,
+        yRatio: 0.49,
+        color: "rgba(9, 9, 11, 0.065)",
+        lineWidth: 1.0,
+        harmonic: 0.48,
+      },
+      {
+        amplitude: 32,
+        frequency: 0.0033,
+        speed: 0.016,
+        phaseOffset: 5.1,
+        yRatio: 0.29,
+        color: "rgba(9, 9, 11, 0.045)",
+        lineWidth: 0.9,
+        harmonic: 0.3,
+      },
+    ];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas!.width = Math.floor(width * dpr);
+      canvas!.height = Math.floor(height * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
+    }
+
+    function drawFrame() {
+      ctx!.clearRect(0, 0, width, height);
+
+      const glowX = width * (0.35 + pointerX * 0.3);
+      const glowY = height * (0.2 + pointerY * 0.18);
+      const radial = ctx!.createRadialGradient(glowX, glowY, 10, glowX, glowY, Math.max(width, height) * 0.55);
+      radial.addColorStop(0, "rgba(220, 38, 38, 0.045)");
+      radial.addColorStop(0.55, "rgba(220, 38, 38, 0.015)");
+      radial.addColorStop(1, "rgba(250, 250, 250, 0)");
+      ctx!.fillStyle = radial;
+      ctx!.fillRect(0, 0, width, height);
+
+      const step = width > 1024 ? 10 : 14;
+      const pointerBoost = (pointerY - 0.5) * 18;
+
+      for (const layer of layers) {
+        ctx!.beginPath();
+        ctx!.strokeStyle = layer.color;
+        ctx!.lineWidth = layer.lineWidth;
+
+        const baseY = height * layer.yRatio - scrollFactor * 36 + pointerBoost * 0.4;
+        const amp = layer.amplitude * (width < 640 ? 0.65 : 1);
+
+        for (let x = 0; x <= width + step; x += step) {
+          const t = phase * layer.speed * 60 + layer.phaseOffset;
+          const primary = Math.sin(x * layer.frequency + t + pointerX * 1.4);
+          const secondary = Math.sin(x * layer.frequency * 2.15 - t * 0.7) * layer.harmonic;
+          const envelope = 0.65 + 0.35 * Math.sin((x / Math.max(width, 1)) * Math.PI);
+          const y = baseY + (primary + secondary) * amp * envelope;
+
+          if (x === 0) ctx!.moveTo(x, y);
+          else ctx!.lineTo(x, y);
+        }
+
+        ctx!.stroke();
+      }
+    }
+
+    function tick() {
+      if (userPaused || document.hidden) {
+        rafId = null;
+        return;
+      }
+      phase += 0.016;
+      drawFrame();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function updateControlUI() {
+      if (!toggleBtn || !labelEl || !dotEl) return;
+      if (userPaused) {
+        labelEl.textContent = "Waveform: Pause";
+        toggleBtn.setAttribute("aria-pressed", "true");
+        dotEl.className = "h-1.5 w-1.5 rounded-full bg-[#A1A1AA]";
+      } else {
+        labelEl.textContent = "Waveform: On";
+        toggleBtn.setAttribute("aria-pressed", "false");
+        dotEl.className = "h-1.5 w-1.5 rounded-full bg-[#DC2626]";
+      }
+    }
+
+    function startIfActive() {
+      if (!userPaused && !document.hidden && rafId === null) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    toggleBtn?.addEventListener("click", () => {
+      userPaused = !userPaused;
+      updateControlUI();
+      if (userPaused && rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      } else {
+        startIfActive();
+      }
+    });
+
+    motionQuery.addEventListener("change", (event) => {
+      userPaused = event.matches;
+      updateControlUI();
+      if (userPaused && rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      } else {
+        startIfActive();
+      }
+    });
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (userPaused) return;
+        pointerX = event.clientX / Math.max(window.innerWidth, 1);
+        pointerY = event.clientY / Math.max(window.innerHeight, 1);
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      "scroll",
+      () => {
+        scrollFactor = Math.min(window.scrollY / 900, 1);
+        if (userPaused) drawFrame();
+      },
+      { passive: true }
+    );
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) startIfActive();
+    });
+
+    resize();
+    updateControlUI();
+    startIfActive();
+  })();
+</script>

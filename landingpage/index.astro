@@ -1,0 +1,338 @@
+---
+import Layout from "./Layout.astro";
+import WaveformBackground from "./components/WaveformBackground.astro";
+import SpatialSandbox from "./components/SpatialSandbox.astro";
+
+const auth = Astro.locals.auth ? Astro.locals.auth() : null;
+const isSignedIn = Boolean(auth?.userId);
+
+const workflowSteps = [
+  {
+    step: "01 / Create a Session",
+    title: "Structure semesters cleanly",
+    description:
+      "Organize each academic year and semester into dedicated sessions so coursework never gets buried in downloads folders.",
+  },
+  {
+    step: "02 / Connect Your Drive (BYOS)",
+    title: "Keep files in your own Drive",
+    description:
+      "Authorize Google Drive once under the scoped drive.file permission. labrepo stores your files directly in your own Drive.",
+  },
+  {
+    step: "03 / Capture Lab Work",
+    title: "Save code, outputs, and viva notes",
+    description:
+      "Archive source files, terminal results, PDFs, and notebooks per subject with fast in-browser syntax previews and ZIP export.",
+  },
+  {
+    step: "04 / Collaborate in E2EE Circles",
+    title: "Share securely with peers",
+    description:
+      "Discuss practicals inside peer Circles protected by client-side End-to-End Encryption—keys stay on your device.",
+  },
+];
+
+const attributions = [
+  {
+    name: "Astro",
+    role: "SSR & Zero-Bloat Islands",
+    description: "Server-first rendering for fast navigation and minimal client JavaScript.",
+    href: "https://astro.build",
+  },
+  {
+    name: "Better Auth",
+    role: "Session & Identity Layer",
+    description: "Lightweight authentication handling name, email, and profile session security.",
+    href: "https://www.better-auth.com",
+  },
+  {
+    name: "Tailwind CSS",
+    role: "Design System & Layout",
+    description: "Utility-first Swiss grid layout, crisp hairlines, and high-contrast ink tokens.",
+    href: "https://tailwindcss.com",
+  },
+  {
+    name: "Lucide Icons",
+    role: "Crisp Vector Iconography",
+    description: "Clean open-source SVG icons across workspace controls and trust indicators.",
+    href: "https://lucide.dev",
+  },
+  {
+    name: "Shiki",
+    role: "Syntax Highlighting",
+    description: "Accurate code inspection for C++, Python, SQL, Shell, and lab notebooks.",
+    href: "https://shiki.style",
+  },
+  {
+    name: "Google Drive API",
+    role: "BYOS Storage Backend",
+    description: "User-owned file persistence under the scoped drive.file permission.",
+    href: "https://developers.google.com/drive",
+  },
+];
+---
+
+<Layout
+  title="labrepo — Your lab work, always within reach. Stored on your Drive."
+  description="Open-source academic lab workspace with Bring Your Own Storage (Google Drive BYOS) and End-to-End Encrypted Circles."
+  canonicalPath="/"
+  showWaveform={true}
+>
+  <WaveformBackground slot="background" />
+
+  <!-- Hero Section (Swiss Grid Editorial Proportion) -->
+  <section class="relative pt-14 pb-16 sm:pt-20 sm:pb-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+        <div class="min-w-0 lg:col-span-9">
+          <div class="lp-mono inline-flex max-w-full items-center gap-2 border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#52525B]">
+            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]"></span>
+            <span>OPEN SOURCE • BRING YOUR OWN STORAGE • E2EE CIRCLES</span>
+          </div>
+
+          <h1 class="mt-7 text-4xl font-extrabold tracking-[-0.045em] text-[#09090B] sm:text-6xl sm:leading-[0.98]">
+            Your lab work, always within reach.{" "}
+            <span class="text-[#DC2626]">Stored on your Drive.</span>
+          </h1>
+
+          <p class="mt-6 max-w-2xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
+            <span class="lp-wordmark text-[#09090B]">labrepo</span> organizes semester practicals, source code, terminal outputs, and viva records into one calm workspace—while keeping every file inside your own Google Drive, with end-to-end encrypted Circles for peer collaboration.
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href="/dashboard"
+              data-workspace-cta
+              data-signed-in={isSignedIn ? "true" : "false"}
+              class="inline-flex items-center gap-2 bg-[#DC2626] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+            >
+              <span>{isSignedIn ? "Open Workspace" : "Start Your Workspace"}</span>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+
+            <a
+              href="https://github.com/csxtausif/labrepo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 border border-[#E4E4E7] bg-white px-6 py-3 text-sm font-semibold text-[#09090B] transition-colors hover:border-[#09090B]"
+            >
+              <svg class="h-4 w-4 text-[#52525B]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+              </svg>
+              <span>View on GitHub</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Swiss Index Specification Column -->
+        <div class="border-t border-[#E4E4E7] pt-4 lg:col-span-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <dl class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
+              <dt class="lp-mono uppercase text-[#71717A]">Storage</dt>
+              <dd class="font-semibold text-[#09090B]">Google Drive BYOS</dd>
+            </div>
+            <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
+              <dt class="lp-mono uppercase text-[#71717A]">Scope</dt>
+              <dd class="lp-mono font-medium text-[#09090B]">drive.file</dd>
+            </div>
+            <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
+              <dt class="lp-mono uppercase text-[#71717A]">Circles</dt>
+              <dd class="font-semibold text-[#09090B]">E2EE (ECDH P-256)</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="lp-mono uppercase text-[#71717A]">License</dt>
+              <dd class="lp-mono font-medium text-emerald-700">MIT Open Source</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Spatial Sandbox Preview -->
+    <SpatialSandbox />
+  </section>
+
+  <!-- 4-Step Workflow Swiss Bento Grid (Exposed 1px Hairline Matrix) -->
+  <section id="how-it-works" class="scroll-mt-24 border-t border-[#E4E4E7] bg-white py-20 sm:py-24">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+        <div class="lg:col-span-6">
+          <p class="lp-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#DC2626]">
+            01–04 · Workflow
+          </p>
+          <h2 class="mt-3 text-3xl font-bold tracking-[-0.035em] text-[#09090B] sm:text-4xl">
+            From class to archive in four steps.
+          </h2>
+        </div>
+        <p class="text-base text-[#52525B] lg:col-span-6">
+          No scattered WhatsApp zips, lost USB sticks, or duplicate cloud copies. Structure your practicals once and keep full custody of your files.
+        </p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 border border-[#E4E4E7] bg-[#FAFAFA] divide-y divide-[#E4E4E7] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        {workflowSteps.map((item) => (
+          <article class="flex flex-col justify-between bg-white p-6 transition-colors hover:bg-[#FAFAFA]">
+            <div>
+              <div class="lp-mono text-xs font-semibold text-[#DC2626]">{item.step}</div>
+              <h3 class="mt-4 text-lg font-bold tracking-tight text-[#09090B]">
+                {item.title}
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#52525B]">
+                {item.description}
+              </p>
+            </div>
+            <div class="mt-8 h-px w-8 bg-[#E4E4E7]"></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture & Privacy Trust Strip -->
+  <section id="byos-e2ee" class="scroll-mt-24 border-t border-[#E4E4E7] bg-[#FAFAFA] py-20 sm:py-24">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 border border-[#E4E4E7] bg-white divide-y divide-[#E4E4E7] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <!-- BYOS Card -->
+        <article class="p-7 sm:p-10">
+          <div class="lp-mono inline-flex items-center gap-2 border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <span>Google Drive BYOS</span>
+          </div>
+          <h2 class="mt-5 text-2xl font-bold tracking-tight text-[#09090B] sm:text-[1.75rem]">
+            Bring Your Own Storage (Google Drive BYOS)
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+            Your data stays with you. Revoke access anytime from your Google Account—your folders remain intact in your Drive.
+          </p>
+          <ul class="mt-6 space-y-2.5 text-xs text-[#52525B] sm:text-sm">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-emerald-600"></span>
+              <span>Files write directly to your dedicated <code class="border border-[#E4E4E7] bg-[#FAFAFA] px-1.5 py-0.5 text-[#09090B]">/labrepo</code> folder in Google Drive.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-emerald-600"></span>
+              <span>Uses the minimal <code class="border border-[#E4E4E7] bg-[#FAFAFA] px-1.5 py-0.5 text-[#09090B]">drive.file</code> scope—never touches unrelated Drive files.</span>
+            </li>
+          </ul>
+          <div class="mt-7">
+            <a href="/privacy" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
+              Read our Google Drive Privacy Policy
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- E2EE Circles Card -->
+        <article class="p-7 sm:p-10">
+          <div class="lp-mono inline-flex items-center gap-2 border border-[#DC2626]/25 bg-[#FEF2F2] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#DC2626]">
+            <span>Zero-Knowledge Relay</span>
+          </div>
+          <h2 class="mt-5 text-2xl font-bold tracking-tight text-[#09090B] sm:text-[1.75rem]">
+            End-to-End Encrypted Circles
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+            Client-side encryption ensures Circle discussions and shared practicals stay strictly between Circle members.
+          </p>
+          <ul class="mt-6 space-y-2.5 text-xs text-[#52525B] sm:text-sm">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#DC2626]"></span>
+              <span>Browser-generated ECDH P-256 key pairs keep private decryption keys strictly on your device.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#DC2626]"></span>
+              <span>Neither <span class="lp-wordmark text-[#09090B]">labrepo</span> servers nor third parties can inspect shared Circle payloads.</span>
+            </li>
+          </ul>
+          <div class="mt-7">
+            <a href="/about" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
+              Explore Security Architecture
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open Source & Attributions Section -->
+  <section id="open-source" class="scroll-mt-24 border-t border-[#E4E4E7] bg-white py-20 sm:py-24">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="border border-[#E4E4E7] bg-[#FAFAFA] p-6 sm:p-10">
+        <div class="flex flex-col justify-between gap-6 border-b border-[#E4E4E7] pb-8 lg:flex-row lg:items-center">
+          <div class="flex items-start gap-4 sm:items-center">
+            <!-- Official Open Source Initiative (OSI) Keyhole Logo SVG -->
+            <div class="flex h-14 w-14 shrink-0 items-center justify-center border border-emerald-700/25 bg-emerald-50 text-emerald-700">
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 100 100"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Open Source Initiative keyhole emblem"
+              >
+                <path
+                  d="M50 8C26.804 8 8 26.804 8 50c0 17.61 10.84 32.685 26.208 38.948l8.187-20.996C35.228 64.962 30.2 58.067 30.2 50c0-10.935 8.865-19.8 19.8-19.8S69.8 39.065 69.8 50c0 8.067-5.028 14.962-12.195 17.952l8.187 20.996C81.16 82.685 92 67.61 92 50 92 26.804 73.196 8 50 8z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="lp-mono border border-emerald-700/25 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  OSI APPROVED · MIT LICENSE
+                </span>
+                <span class="lp-mono text-[11px] uppercase tracking-wider text-[#71717A]">Publicly Auditable</span>
+              </div>
+              <h2 class="mt-2 text-2xl font-bold tracking-tight text-[#09090B] sm:text-3xl">
+                Open-source by design, built in the open.
+              </h2>
+              <p class="mt-1.5 max-w-2xl text-sm text-[#52525B]">
+                Every Google Drive adapter, Drizzle schema, and E2EE Circle primitive can be inspected and self-hosted from our public repository.
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://github.com/csxtausif/labrepo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex shrink-0 items-center justify-center gap-2 bg-[#09090B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626]"
+          >
+            <span>Inspect csxtausif/labrepo</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <!-- Ecosystem Attributions Matrix -->
+        <div class="mt-8">
+          <h3 class="lp-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]">
+            Open-Source Ecosystem &amp; Attributions
+          </h3>
+          <div class="mt-4 grid grid-cols-1 gap-px border border-[#E4E4E7] bg-[#E4E4E7] sm:grid-cols-2 lg:grid-cols-3">
+            {attributions.map((tech) => (
+              <a
+                href={tech.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group bg-white p-5 transition-colors hover:bg-[#FAFAFA]"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[#09090B] transition-colors group-hover:text-[#DC2626]">
+                    {tech.name}
+                  </span>
+                  <span class="lp-mono text-[11px] text-[#71717A]">↗</span>
+                </div>
+                <div class="lp-mono mt-1 text-[11px] text-[#71717A]">{tech.role}</div>
+                <p class="mt-2.5 text-xs leading-relaxed text-[#52525B]">{tech.description}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

@@ -26,8 +26,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         <!-- Step 1: Welcome -->
         <div class="onboarding__step active" data-step="1">
           <div class="onboarding__step-content">
-            <div class="welcome-icon text-primary animate-fade-in"><i class="bi bi-hexagon-fill"></i></div>
-            <h1 class="text-display-lg mb-4 animate-fade-in">Welcome to LabRepo</h1>
+            <div class="lp-wordmark text-3xl text-[#09090b] mb-4 animate-fade-in">labrepo</div>
+            <h1 class="text-display-lg mb-4 animate-fade-in">Welcome to your lab workspace</h1>
             <p class="text-lead text-muted mb-12 animate-fade-in">
               A safe, organized home for all your college lab work.
               Never lose a file again.
@@ -256,8 +256,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
                 <i class="bi bi-google"></i> Connect Google Drive
               </button>
               <p class="text-caption text-muted mt-4">
-                <a href="/policy" target="_blank" class="text-link">Read our storage policy</a><br/>
-                <span class="text-[10px] opacity-70">* LabRepo still keeps the scope of files to what it is made for.</span>
+                <a href="/privacy" target="_blank" class="underline decoration-[#d4d4d8] underline-offset-4 hover:decoration-[#dc2626] text-[#09090b]">Read our Google Drive Privacy Policy</a><br/>
+                <span class="text-[11px] opacity-75">* labrepo scopes access strictly to files and folders created inside your workspace (`drive.file`).</span>
               </p>
             </div>
 
@@ -538,29 +538,29 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
       }
       
       .btn-gdrive-black {
-        background: #1f1f1f;
-        color: #fff;
-        border: 1px solid #333;
-        border-radius: 8px;
-        padding: 10px 18px;
+        background: #09090b;
+        color: #ffffff;
+        border: 1px solid #09090b;
+        border-radius: 0;
+        padding: 11px 20px;
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
-        transition: background 0.2s ease, box-shadow 0.2s ease;
+        transition: background 0.15s ease, border-color 0.15s ease;
       }
       .btn-gdrive-black:hover:not(:disabled) {
-        background: #2a2a2a;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        background: var(--color-primary);
+        border-color: var(--color-primary);
       }
       .btn-gdrive-black:disabled {
-        opacity: 0.7;
+        opacity: 0.65;
         cursor: not-allowed;
       }
       .btn-gdrive-black.connected {
-        background: #22c55e;
-        border-color: #16a34a;
+        background: var(--color-success);
+        border-color: var(--color-success);
       }
 
       .onboarding__steps {
@@ -610,21 +610,22 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-4) var(--space-6);
-        background: var(--color-canvas);
+        background: #ffffff;
         border: 1px solid var(--color-divider);
-        border-radius: var(--radius-lg);
+        border-radius: 0;
         min-width: 320px;
         text-align: left;
       }
 
       .h-level__example {
         margin-left: auto;
-        font-size: 14px;
-        color: var(--color-ink-muted);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--color-muted);
       }
 
       .h-connector {
-        width: 2px;
+        width: 1px;
         height: 16px;
         background: var(--color-divider);
         margin-left: 32px;
@@ -635,10 +636,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         align-items: center;
         gap: var(--space-2);
         padding: 6px 12px;
-        background: var(--color-canvas);
+        background: #ffffff;
         border: 1px solid var(--color-divider);
-        border-radius: var(--radius-pill);
-        font-size: 14px;
+        border-radius: 0;
+        font-size: 13px;
       }
 
       .subject-chip__remove {
@@ -659,9 +660,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         height: 28px;
         min-width: 28px;
         background: var(--color-primary);
-        border-radius: var(--radius-pill);
-        font-size: 14px;
-        font-weight: 600;
+        border-radius: 0;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 700;
         color: #ffffff;
       }
 

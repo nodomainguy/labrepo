@@ -1,70 +1,117 @@
+.documentShell {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #fafafa;
+}
+
 .documentContainer {
   width: 100%;
   height: 100%;
-  background: var(--color-canvas);
+  background: #fafafa;
   overflow-y: auto;
   overflow-x: auto;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   position: relative;
+  -webkit-overflow-scrolling: touch;
 }
 
 .paperWrapper {
   width: 100%;
+  min-width: 0;
   padding: 2rem;
   display: flex;
   justify-content: center;
   align-items: flex-start;
 }
 
+.pdfStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.pdfPageCard {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 2px 10px rgba(9, 9, 11, 0.06);
+}
+
+.pdfCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdfPageBadge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #71717a;
+  background: #fafafa;
+  border-top: 1px solid #e4e4e7;
+  padding: 4px 10px;
+  text-align: right;
+}
+
 .zoomControls {
-  position: fixed;
+  position: absolute;
   bottom: 24px;
   right: 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  padding: 8px 12px;
-  border-radius: var(--radius-pill);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  gap: 6px;
+  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 0;
+  box-shadow: 0 8px 24px rgba(9, 9, 11, 0.12);
+  border: 1px solid #09090b;
   z-index: 50;
 }
 
-:global(.dark) .zoomControls {
-  background: rgba(30, 30, 36, 0.75);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-
 .zoomLevel {
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 600;
   min-width: 48px;
   text-align: center;
-  color: var(--color-ink);
+  color: #09090b;
 }
 
 @media (max-width: 768px) {
+  .paperWrapper {
+    padding: 0.75rem;
+    padding-bottom: 4.5rem;
+  }
+  .documentPaper {
+    padding: 1.25rem !important;
+  }
+  .spreadsheetPaper {
+    padding: 0.5rem !important;
+  }
   .zoomControls {
     bottom: 16px;
     right: 16px;
-    padding: 6px 10px;
+    padding: 6px 8px;
   }
 }
 
 .documentPaper {
-  background: white;
-  color: black;
+  background: #ffffff;
+  color: #09090b;
   width: 100%;
   max-width: 850px;
   min-height: 100%;
-  padding: 4rem;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  border-radius: 4px;
+  padding: 3.5rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 0;
 }
 
 .spreadsheetPaper {
@@ -76,17 +123,13 @@
 :global(.xlsx-table) {
   width: 100%;
   border-collapse: collapse;
-  color: var(--color-ink);
+  color: #09090b;
+  background: #ffffff;
 }
 
 :global(.xlsx-table td), :global(.xlsx-table th) {
-  border: 1px solid var(--color-divider);
+  border: 1px solid #e4e4e7;
   padding: 8px 12px;
-}
-
-:global(.dark) .documentPaper {
-  background: #1e1e24;
-  color: #c9d1d9;
 }
 
 .documentPaper :global(table.xlsx-table) {
@@ -97,13 +140,8 @@
 
 .documentPaper :global(table.xlsx-table td),
 .documentPaper :global(table.xlsx-table th) {
-  border: 1px solid #d0d7de;
+  border: 1px solid #e4e4e7;
   padding: 6px 12px;
-}
-
-:global(.dark) .documentPaper :global(table.xlsx-table td),
-:global(.dark) .documentPaper :global(table.xlsx-table th) {
-  border-color: #30363d;
 }
 
 .documentPaper :global(p) {

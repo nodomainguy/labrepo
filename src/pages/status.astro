@@ -29,60 +29,60 @@ try {
 <Layout title="System Status" seo={{ title: 'System Status', description: 'Check the real-time operational status of LabRepo services.' }}>
   <div class="container page-content">
     <div class="page-header" style="margin-bottom: var(--space-6);">
-      <p class="dashboard-kicker">Status Board</p>
+      <p class="text-caption text-primary font-mono" style="text-transform: uppercase; letter-spacing: 0.12em;">Status Board</p>
       <h1 class="text-display-lg">System Status</h1>
-      <p class="text-muted" style="margin-top: 8px;">Current operational status of LabRepo services.</p>
+      <p class="text-muted" style="margin-top: 8px;">Current operational status of labrepo services.</p>
     </div>
 
-    <div class="card" style="padding: 24px; margin-bottom: 24px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--color-divider); padding-bottom: 24px; margin-bottom: 24px;">
+    <div class="card" style="padding: 24px; margin-bottom: 24px; background: #ffffff; border: 1px solid var(--color-divider);">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--color-divider); padding-bottom: 20px; margin-bottom: 20px;">
         <h2 class="text-body-strong">All Systems</h2>
         {apiStatus === 'operational' ? (
-          <span class="admin-badge admin-badge--success" style="font-size: 0.85rem;"><i class="bi bi-check-circle-fill"></i> All Systems Operational</span>
+          <span class="status-pill status-pill--success"><i class="bi bi-check-circle-fill"></i> All Systems Operational</span>
         ) : apiStatus === 'degraded' ? (
-          <span class="admin-badge admin-badge--warning" style="font-size: 0.85rem;"><i class="bi bi-exclamation-triangle-fill"></i> Partial Outage</span>
+          <span class="status-pill status-pill--warning"><i class="bi bi-exclamation-triangle-fill"></i> Partial Outage</span>
         ) : (
-          <span class="admin-badge admin-badge--danger" style="font-size: 0.85rem;"><i class="bi bi-x-circle-fill"></i> Major Outage</span>
+          <span class="status-pill status-pill--danger"><i class="bi bi-x-circle-fill"></i> Major Outage</span>
         )}
       </div>
 
-      <div style="display: grid; gap: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--color-surface); border-radius: 12px; border: 1px solid var(--color-divider);">
+      <div style="display: grid; gap: 1px; background: var(--color-divider); border: 1px solid var(--color-divider);">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #ffffff;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <i class="bi bi-server" style="font-size: 1.25rem; color: var(--color-ink-muted);"></i>
+            <i class="bi bi-server" style="font-size: 1.2rem; color: var(--color-ink-muted);"></i>
             <div>
               <div class="text-body-strong">API Services</div>
               <div class="text-caption text-muted">Core application endpoints</div>
             </div>
           </div>
-          <span style="font-weight: 500; font-size: 0.9rem;" class={apiStatus === 'operational' ? 'text-success' : 'text-danger'}>
-            {apiStatus === 'operational' ? 'Operational' : 'Down'}
+          <span style="font-weight: 600; font-size: 0.85rem; font-family: var(--font-mono);" class={apiStatus === 'operational' ? 'text-success' : 'text-danger'}>
+            {apiStatus === 'operational' ? 'OPERATIONAL' : 'DOWN'}
           </span>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--color-surface); border-radius: 12px; border: 1px solid var(--color-divider);">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #ffffff;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <i class="bi bi-database" style="font-size: 1.25rem; color: var(--color-ink-muted);"></i>
+            <i class="bi bi-database" style="font-size: 1.2rem; color: var(--color-ink-muted);"></i>
             <div>
               <div class="text-body-strong">Database</div>
               <div class="text-caption text-muted">Primary data store</div>
             </div>
           </div>
-          <span style="font-weight: 500; font-size: 0.9rem;" class={dbStatus === 'operational' ? 'text-success' : 'text-warning'}>
-            {dbStatus === 'operational' ? 'Operational' : 'Degraded'}
+          <span style="font-weight: 600; font-size: 0.85rem; font-family: var(--font-mono);" class={dbStatus === 'operational' ? 'text-success' : 'text-warning'}>
+            {dbStatus === 'operational' ? 'OPERATIONAL' : 'DEGRADED'}
           </span>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--color-surface); border-radius: 12px; border: 1px solid var(--color-divider);">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #ffffff;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <i class="bi bi-hdd-network" style="font-size: 1.25rem; color: var(--color-ink-muted);"></i>
+            <i class="bi bi-hdd-network" style="font-size: 1.2rem; color: var(--color-ink-muted);"></i>
             <div>
               <div class="text-body-strong">Storage Infrastructure</div>
-              <div class="text-caption text-muted">File uploads and processing</div>
+              <div class="text-caption text-muted">Google Drive BYOS &amp; pass-through</div>
             </div>
           </div>
-          <span style="font-weight: 500; font-size: 0.9rem;" class={storageStatus === 'operational' ? 'text-success' : 'text-warning'}>
-            {storageStatus === 'operational' ? 'Operational' : 'Degraded'}
+          <span style="font-weight: 600; font-size: 0.85rem; font-family: var(--font-mono);" class={storageStatus === 'operational' ? 'text-success' : 'text-warning'}>
+            {storageStatus === 'operational' ? 'OPERATIONAL' : 'DEGRADED'}
           </span>
         </div>
       </div>
@@ -106,4 +106,11 @@ try {
   .text-success { color: var(--color-success); }
   .text-warning { color: var(--color-warning); }
   .text-danger { color: var(--color-danger); }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  }
+  .status-pill--success { color: #047857; background: #ecfdf5; border: 1px solid rgba(4, 120, 87, 0.25); }
+  .status-pill--warning { color: #b45309; background: #fffbeb; border: 1px solid rgba(180, 83, 9, 0.25); }
+  .status-pill--danger { color: #dc2626; background: #fef2f2; border: 1px solid rgba(220, 38, 38, 0.25); }
 </style>
