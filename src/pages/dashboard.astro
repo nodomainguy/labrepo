@@ -5,16 +5,15 @@ import { NotebookIsland } from "../components/NotebookIsland";
 import { DocumentIsland } from "../components/DocumentIsland";
 import "../styles/dashboard-miller.css";
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from "../auth/guards";
+
+const { userId, isAdmin } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
 
 import { loadEnv } from "vite";
 const env = loadEnv(import.meta.env.MODE, process.cwd(), "");
-const ADMIN_USER_ID = env.ADMIN_USER_ID?.trim() || import.meta.env.ADMIN_USER_ID;
-const CLERK_ADMIN_USER_ID = env.CLERK_ADMIN_USER_ID?.trim() || import.meta.env.CLERK_ADMIN_USER_ID;
-const isAdmin = userId === ADMIN_USER_ID || userId === CLERK_ADMIN_USER_ID;
 const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824", 10) / (1024 * 1024));
 ---
 

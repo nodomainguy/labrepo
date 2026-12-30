@@ -1,7 +1,9 @@
 ---
 import Layout from '../Layouts/Layout.astro'
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from '../auth/guards';
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -230,7 +232,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               <div class="store-utility-card">
                 <div class="text-display-lg text-muted mb-2"><i class="bi bi-lock"></i></div>
                 <h4 class="text-body-strong mb-2">Private & Secure</h4>
-                <p class="text-caption text-muted">Only you can access your files. Authentication via Clerk.</p>
+                <p class="text-caption text-muted">Only you can access your files. Encrypted session authentication.</p>
               </div>
             </div>
 
@@ -300,15 +302,9 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         const api = (window as any).__labrepo_api;
         const showToast = (window as any).__labrepo_showToast;
 
-        // Wait for Clerk
-        await new Promise<void>((resolve) => {
-          const check = () => {
-            const c = (window as any).Clerk;
-            if (c && (typeof c.isReady === 'function' ? c.isReady() : c.loaded)) resolve();
-            else setTimeout(check, 100);
-          };
-          check();
-        });
+        // Wait for auth adapter readiness
+        const { authClient } = await import('../auth/client');
+        await authClient.waitForReady();
 
         // Check if already onboarded
         try {

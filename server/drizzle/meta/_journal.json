@@ -57,6 +57,13 @@
       "when": 1791115795202,
       "tag": "0007_wet_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798655318421,
+      "tag": "0008_better_auth_tables",
+      "breakpoints": true
     }
   ]
 }

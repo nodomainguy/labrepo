@@ -1,0 +1,11 @@
+---
+interface Props {
+  redirectTo?: string;
+}
+
+const { redirectTo = '/dashboard' } = Astro.props;
+---
+
+<span data-ba-trigger="sign-up" data-redirect={redirectTo} style="display: contents;">
+  <slot />
+</span>

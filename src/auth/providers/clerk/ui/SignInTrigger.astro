@@ -1,0 +1,13 @@
+---
+import { SignInButton } from '@clerk/astro/components';
+
+interface Props {
+  redirectTo?: string;
+}
+
+const { redirectTo = '/dashboard' } = Astro.props;
+---
+
+<SignInButton mode="modal" fallbackRedirectUrl={redirectTo} forceRedirectUrl={redirectTo} asChild={true}>
+  <slot />
+</SignInButton>

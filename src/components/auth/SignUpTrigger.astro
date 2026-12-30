@@ -1,0 +1,13 @@
+---
+import SignUpTriggerImpl from '@auth/ui-sign-up';
+
+interface Props {
+  redirectTo?: string;
+}
+
+const { redirectTo = '/dashboard' } = Astro.props;
+---
+
+<SignUpTriggerImpl redirectTo={redirectTo}>
+  <slot />
+</SignUpTriggerImpl>

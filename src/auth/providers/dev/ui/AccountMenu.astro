@@ -1,0 +1,11 @@
+---
+import { getAuthSession } from '../../../guards';
+
+const session = getAuthSession(Astro.locals);
+const devRole = Astro.locals.devRole || (session.isAdmin ? 'devadmin' : 'testuser');
+---
+
+<div class="topbar-dev-badge" title={devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}>
+  <i class={`bi ${devRole === 'devadmin' ? 'bi-star-fill' : 'bi-person'}`}></i>
+  <span class="hide-mobile">{devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}</span>
+</div>

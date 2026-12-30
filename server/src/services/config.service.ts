@@ -64,7 +64,7 @@ export async function getDynamicSecurityConfig(db: any, userId?: string): Promis
     }
 
     if (userId) {
-      const [user] = await db.select({ allowedExtensions: users.allowedExtensions }).from(users).where(eq(users.clerkId, userId)).limit(1);
+      const [user] = await db.select({ allowedExtensions: users.allowedExtensions }).from(users).where(eq(users.authId, userId)).limit(1);
       if (user && user.allowedExtensions) {
         const userExts = user.allowedExtensions.split(',').map((v: string) => v.trim().toLowerCase()).filter(Boolean);
         finalExtensions.push(...userExts);

@@ -18,7 +18,7 @@ export async function requireNotSuspendedMiddleware(
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.clerkId, userId))
+    .where(eq(users.authId, userId))
     .limit(1);
 
   if (user?.uploadsSuspended) {

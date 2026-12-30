@@ -22,11 +22,11 @@ userRoutes.get('/api/user/status', async (req, res) => {
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.clerkId, req.userId))
+    .where(eq(users.authId, req.userId))
     .limit(1);
 
   if (!user) {
-    await db.insert(users).values({ clerkId: req.userId });
+    await db.insert(users).values({ authId: req.userId });
     await updateUserUsage({ userId: req.userId, loginDelta: 1, timestamp: new Date().toISOString() });
     await evaluateAbuseSignals({ userId: req.userId, action: 'login', ipAddress: req.ip, userAgent: req.headers['user-agent'] });
     res.json({ onboarding_completed: false, is_new: true });
@@ -50,16 +50,16 @@ userRoutes.post('/api/user/complete-onboarding', async (req, res) => {
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.clerkId, req.userId))
+    .where(eq(users.authId, req.userId))
     .limit(1);
 
   if (!user) {
-    await db.insert(users).values({ clerkId: req.userId, onboardingCompleted: 1 });
+    await db.insert(users).values({ authId: req.userId, onboardingCompleted: 1 });
   } else {
     await db
       .update(users)
       .set({ onboardingCompleted: 1, updatedAt: new Date().toISOString() })
-      .where(eq(users.clerkId, req.userId));
+      .where(eq(users.authId, req.userId));
   }
 
   await updateUserUsage({ userId: req.userId, loginDelta: 1, timestamp: new Date().toISOString() });

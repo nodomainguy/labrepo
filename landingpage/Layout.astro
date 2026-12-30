@@ -1,5 +1,7 @@
 ---
 import "./styles.css";
+import AuthModal from "../src/components/auth/AuthModal.astro";
+import { getAuthSession } from "../src/auth/guards";
 
 interface Props {
   title: string;
@@ -19,8 +21,8 @@ const currentPath = canonicalPath || Astro.url.pathname;
 const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "https://labrepo.app").replace(/\/$/, "");
 const canonicalUrl = `${siteUrl}${currentPath === "/" ? "" : currentPath}`;
 
-const auth = Astro.locals.auth ? Astro.locals.auth() : null;
-const isSignedIn = Boolean(auth?.userId);
+const authSession = getAuthSession(Astro.locals);
+const isSignedIn = Boolean(authSession.userId);
 
 const navPages = [
   { label: "Home", href: "/" },
@@ -61,6 +63,7 @@ const anchorLinks = [
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
 
+    <script id="__labrepo-auth" type="application/json" set:html={JSON.stringify(authSession).replace(/</g, '\\u003c')} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -298,7 +301,10 @@ const anchorLinks = [
       </footer>
     </div>
 
+    <AuthModal />
     <script>
+      import { authClient } from "../src/auth/client";
+
       const mobileToggle = document.getElementById("lp-mobile-toggle");
       const mobileMenu = document.getElementById("lp-mobile-menu");
 
@@ -311,10 +317,9 @@ const anchorLinks = [
       document.querySelectorAll("[data-workspace-cta]").forEach((el) => {
         el.addEventListener("click", (event) => {
           const signedIn = el.getAttribute("data-signed-in") === "true";
-          const clerk = (window as any).Clerk;
-          if (!signedIn && clerk && typeof clerk.openSignUp === "function") {
+          if (!signedIn && authClient.provider !== "dev") {
             event.preventDefault();
-            clerk.openSignUp({ fallbackRedirectUrl: "/dashboard", forceRedirectUrl: "/dashboard" });
+            authClient.openSignUp({ redirectTo: "/dashboard" });
           }
         });
       });

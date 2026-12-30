@@ -1,53 +1,46 @@
 import { Server as SocketIOServer } from 'socket.io';
 import type { Server as HTTPServer } from 'http';
-import { verifyToken } from '@clerk/backend';
+import { getAuthProvider } from './auth/resolver.js';
 
 let io: SocketIOServer;
 
-const DEV_ADMIN_ID = process.env.ADMIN_USER_ID || process.env.CLERK_ADMIN_USER_ID || 'mock_dev_admin';
-const DEV_TEST_USER_ID = 'mock_test_user';
+function getDefaultCorsOrigins(): string[] {
+  const envOrigins = process.env.CORS_ORIGINS;
+  if (envOrigins) {
+    return envOrigins.split(',').map((o) => o.trim()).filter(Boolean);
+  }
+  return [
+    'http://localhost:4321',
+    'http://localhost:3000',
+    'http://127.0.0.1:4321',
+    'http://127.0.0.1:3000',
+  ];
+}
 
-export function initSocket(server: HTTPServer) {
+export function initSocket(server: HTTPServer, corsOrigins?: string[]) {
   io = new SocketIOServer(server, {
     cors: {
-      origin: "*", // Or specific origins if required
-      methods: ["GET", "POST"]
+      origin: corsOrigins ?? getDefaultCorsOrigins(),
+      methods: ["GET", "POST"],
+      credentials: true,
     }
   });
 
   io.use(async (socket, next) => {
-    let token = socket.handshake.auth.token || socket.handshake.query.token;
-    if (token === 'null' || token === 'undefined') token = undefined;
-    const isDevMode = process.env.ENV?.trim() === 'development' || process.env.NODE_ENV === 'development';
-
-    if (!token) {
-      if (isDevMode) {
-        // Fallback for dev mode
-        const cookieHeader = socket.handshake.headers.cookie || '';
-        const match = cookieHeader.match(/devmode_role=(devadmin|testuser)/);
-        const role = match?.[1] || 'devadmin';
-        (socket as any).userId = role === 'testuser' ? DEV_TEST_USER_ID : DEV_ADMIN_ID;
-        return next();
-      }
-      return next(new Error('Authentication error: Token missing'));
-    }
-
     try {
-      if (isDevMode) {
-        const cookieHeader = socket.handshake.headers.cookie || '';
-        const match = cookieHeader.match(/devmode_role=(devadmin|testuser)/);
-        const role = match?.[1] || 'devadmin';
-        (socket as any).userId = role === 'testuser' ? DEV_TEST_USER_ID : DEV_ADMIN_ID;
-        return next();
+      const provider = await getAuthProvider();
+      const session = await provider.authenticate({
+        headers: socket.handshake.headers,
+        query: socket.handshake.query as Record<string, unknown>,
+        handshakeAuth: socket.handshake.auth as Record<string, unknown>,
+      });
+
+      if (!session || !session.userId) {
+        return next(new Error('Authentication error: Token missing'));
       }
 
-      const payload = await verifyToken(token, {
-        secretKey: process.env.CLERK_SECRET_KEY!,
-      });
-      if (!payload.sub) {
-        return next(new Error('Authentication error: Invalid token'));
-      }
-      (socket as any).userId = payload.sub;
+      (socket as any).userId = session.userId;
+      (socket as any).auth = session;
       next();
     } catch (err) {
       console.error('[Socket Auth Error]', err);

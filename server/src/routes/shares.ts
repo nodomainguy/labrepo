@@ -7,7 +7,7 @@ import { upload } from '../middlewares/upload.js';
 import { buildStorageKey } from '../storage/adapter.js';
 import { getDynamicSecurityConfig } from '../services/config.service.js';
 import { validateUploadCandidate } from '../services/validation.service.js';
-import { clerkClient } from '../auth/clerk.js';
+import { getAuthProvider } from '../auth/resolver.js';
 
 export function createShareRoutes(resolveStorage: StorageResolverFn) {
   const router = Router();
@@ -181,7 +181,7 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
       }
 
       // Check recipient's upload approval setting
-      const [recipientUser] = await db.select({ requireUploadApproval: users.requireUploadApproval }).from(users).where(eq(users.clerkId, friendId)).limit(1);
+      const [recipientUser] = await db.select({ requireUploadApproval: users.requireUploadApproval }).from(users).where(eq(users.authId, friendId)).limit(1);
       if (recipientUser?.requireUploadApproval === 1) {
         return res.status(403).json({ error: 'Recipient has disabled direct uploads or requires approval.' });
       }
@@ -239,10 +239,11 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
         // Fetch uploader's username to use as subject/folder name
         let uploaderName = 'Unknown User';
         try {
-          const clerkUser = await clerkClient.users.getUser(uploaderId);
-          uploaderName = clerkUser.username || (clerkUser.firstName && clerkUser.lastName ? `${clerkUser.firstName} ${clerkUser.lastName}` : (clerkUser.firstName || 'Unknown User'));
+          const provider = await getAuthProvider();
+          const uploader = await provider.getUserById(uploaderId);
+          uploaderName = uploader?.username || uploader?.displayName || 'Unknown User';
         } catch (e) {
-          console.warn('Failed to fetch uploader info from clerk for folder naming');
+          console.warn('Failed to fetch uploader info from auth provider for folder naming');
         }
 
         subjectName = uploaderName;

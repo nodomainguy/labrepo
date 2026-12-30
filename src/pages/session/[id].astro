@@ -1,7 +1,9 @@
 ---
 import Layout from "../../Layouts/Layout.astro";
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from '../../auth/guards';
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -112,13 +114,8 @@ const { id } = Astro.params;
         const downloadBlob = (window as any).__labrepo_downloadBlob;
         const formatSize = (window as any).__labrepo_formatSize;
 
-        await new Promise<void>((r) => {
-          const c = () => {
-            if ((window as any).Clerk?.session) r();
-            else setTimeout(c, 100);
-          };
-          c();
-        });
+        const { authClient } = await import("../../auth/client");
+        await authClient.waitForReady();
 
         const sessionId = parseInt(
           document.getElementById("session-page")!.dataset.sessionId || "0",

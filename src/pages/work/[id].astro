@@ -4,7 +4,9 @@ import ZoomPan from '../../components/ZoomPan.astro'
 import { NotebookIsland } from '../../components/NotebookIsland';
 import { DocumentIsland } from '../../components/DocumentIsland';
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from '../../auth/guards';
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -156,7 +158,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         const formatSize = (window as any).__labrepo_formatSize;
         const formatRelativeTime = (window as any).__labrepo_formatRelativeTime;
 
-        await new Promise<void>((r) => { const c = () => { if ((window as any).Clerk?.session) r(); else setTimeout(c, 100); }; c(); });
+        const { authClient } = await import('../../auth/client');
+        await authClient.waitForReady();
 
         const workId = parseInt(document.getElementById('work-page')!.dataset.workId || '0');
 

@@ -1,4 +1,5 @@
 import { api, downloadBlob, formatRelativeTime, formatSize, showToast } from '../api';
+import { authClient } from '../../auth/client';
 import { getClientSocket } from '../socket';
 import { CirclesDrawerController } from './circlesDrawer';
 import { InspectorController } from './inspector';
@@ -27,15 +28,8 @@ interface WorkWithFiles {
 }
 
 export async function initDashboardWorkspace() {
-  // Wait for Clerk readiness (ensure session and user are both hydrated)
-  await new Promise<void>((resolve) => {
-    const check = () => {
-      const c = (window as any).Clerk;
-      if (c && c.session && c.user && (typeof c.isReady === 'function' ? c.isReady() : c.loaded)) resolve();
-      else setTimeout(check, 80);
-    };
-    check();
-  });
+  // Wait for auth adapter readiness (replaces Clerk polling)
+  await authClient.waitForReady();
 
   // Check onboarding & suspension
   let uploadsSuspended = false;

@@ -19,10 +19,13 @@ jobs:
           cat << EOF > .env
           # Secrets
           ADMIN_USER_ID=${{ secrets.ADMIN_USER_ID }}
+          AUTH_PROVIDER=${{ vars.AUTH_PROVIDER || 'clerk' }}
           AWS_ACCESS_KEY=${{ secrets.AWS_ACCESS_KEY }}
           AWS_BUCKET=${{ secrets.AWS_BUCKET }}
           AWS_ENDPOINT=${{ secrets.AWS_ENDPOINT }}
           AWS_SECRET_KEY=${{ secrets.AWS_SECRET_KEY }}
+          BETTER_AUTH_SECRET=${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL=${{ vars.BETTER_AUTH_URL || vars.PUBLIC_SITE_URL }}
           CLERK_ADMIN_USER_ID=${{ secrets.CLERK_ADMIN_USER_ID }}
           CLERK_SECRET_KEY=${{ secrets.CLERK_SECRET_KEY }}
           CORS_ORIGINS=${{ secrets.CORS_ORIGINS }}

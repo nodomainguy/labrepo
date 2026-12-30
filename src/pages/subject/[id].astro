@@ -1,7 +1,9 @@
 ---
 import Layout from '../../Layouts/Layout.astro'
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from '../../auth/guards';
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -107,7 +109,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         const formatSize = (window as any).__labrepo_formatSize;
         const formatRelativeTime = (window as any).__labrepo_formatRelativeTime;
 
-        await new Promise<void>((r) => { const c = () => { if ((window as any).Clerk?.session) r(); else setTimeout(c, 100); }; c(); });
+        const { authClient } = await import('../../auth/client');
+        await authClient.waitForReady();
 
         const subjectId = parseInt(document.getElementById('subject-page')!.dataset.subjectId || '0');
 

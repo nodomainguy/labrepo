@@ -7,7 +7,7 @@ async function fixStats() {
   console.log('Recalculating usage stats based on active files...');
   const db = getDb();
   
-  const allUsers = await db.select({ id: users.clerkId }).from(users);
+  const allUsers = await db.select({ id: users.authId }).from(users);
   
   for (const user of allUsers) {
     const [fileStats] = await db

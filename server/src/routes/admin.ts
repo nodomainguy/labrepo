@@ -5,19 +5,13 @@ import { getDb } from '../db/runtime.js';
 import { users, abuseFlags, auditLogs, userUsageStats, academicSessions, siteSettings, files, works, subjects, recycleBin, dailyUsageHistory, announcements } from '../db/schema.js';
 import { writeAuditLog } from '../services/audit.service.js';
 import { eq, sql, count, sum, desc } from 'drizzle-orm';
-import { clerkClient } from '../auth/clerk.js';
+import { getAuthProvider } from '../auth/resolver.js';
 import sharp from 'sharp';
 import { upload } from '../middlewares/upload.js';
 
 async function isAdminUser(userId: string): Promise<boolean> {
-  if (userId === process.env.ADMIN_USER_ID || userId === process.env.CLERK_ADMIN_USER_ID) return true;
-  
-  try {
-    const user = await clerkClient.users.getUser(userId);
-    return user.publicMetadata?.role === 'admin';
-  } catch (err) {
-    return false;
-  }
+  const provider = await getAuthProvider();
+  return provider.isAdmin(userId);
 }
 
 export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackStorage: StorageAdapter) {
@@ -42,7 +36,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
     const [logCount] = await db.select({ count: count() }).from(auditLogs);
 
     // Auto-heal usage stats to fix any existing desyncs
-    const allUsers = await db.select({ id: users.clerkId }).from(users);
+    const allUsers = await db.select({ id: users.authId }).from(users);
     for (const u of allUsers) {
       const [fileStats] = await db
         .select({
@@ -95,7 +89,9 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
     const result = await db
       .select({
         id: users.id,
-        clerk_id: users.clerkId,
+        user_id: users.authId,
+        // Retained for backwards compatibility with legacy consumers
+        clerk_id: users.authId,
         onboarding_completed: users.onboardingCompleted,
         uploads_suspended: users.uploadsSuspended,
         created_at: users.createdAt,
@@ -106,12 +102,12 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
         total_downloads: sql<number>`COALESCE(${userUsageStats.totalDownloads}, 0)`,
         last_upload_at: userUsageStats.lastUploadAt,
         last_login_at: userUsageStats.lastLoginAt,
-        session_count: sql<number>`(SELECT COUNT(*) FROM academic_sessions WHERE user_id = users.clerk_id)`,
-        open_flags: sql<number>`(SELECT COUNT(*) FROM abuse_flags WHERE user_id = users.clerk_id AND resolved = 0)`,
+        session_count: sql<number>`(SELECT COUNT(*) FROM academic_sessions WHERE user_id = ${users.authId})`,
+        open_flags: sql<number>`(SELECT COUNT(*) FROM abuse_flags WHERE user_id = ${users.authId} AND resolved = 0)`,
         allowed_extensions: users.allowedExtensions,
       })
       .from(users)
-      .leftJoin(userUsageStats, eq(userUsageStats.userId, users.clerkId))
+      .leftJoin(userUsageStats, eq(userUsageStats.userId, users.authId))
       .orderBy(sql`${users.createdAt} DESC`);
 
     res.json({ users: result });
@@ -190,7 +186,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
         suspensionReason: notes,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.authId, userId));
 
     await writeAuditLog({
       userId: req.userId,
@@ -218,7 +214,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
         suspensionReason: null,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.authId, userId));
 
     await writeAuditLog({
       userId: req.userId,
@@ -245,7 +241,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
         allowedExtensions: extensions,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.authId, userId));
 
     await writeAuditLog({
       userId: req.userId,
@@ -288,7 +284,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
       await tx.delete(userUsageStats).where(eq(userUsageStats.userId, userId));
       await tx.delete(abuseFlags).where(eq(abuseFlags.userId, userId));
       await tx.delete(auditLogs).where(eq(auditLogs.userId, userId));
-      await tx.delete(users).where(eq(users.clerkId, userId));
+      await tx.delete(users).where(eq(users.authId, userId));
     });
 
     await writeAuditLog({

@@ -5,8 +5,8 @@ LabRepo is a modern student workspace designed for safely organizing and retriev
 ## Architecture Overview
 
 LabRepo is a full-stack monolithic application split into two main components:
-1. **Frontend**: Astro SSR application running on Node.js. Handles routing, UI rendering, and Clerk authentication.
-2. **Backend**: Fastify API Server running on Node.js. Handles business logic, database queries, and storage operations.
+1. **Frontend**: Astro SSR application running on Node.js. Handles routing, UI rendering, and pluggable authentication (`clerk`, `better-auth`, or `dev`).
+2. **Backend**: Express API Server running on Node.js. Handles business logic, database queries, Socket.IO, auth adapter resolution, and storage operations.
 3. **Database**: PostgreSQL (managed via Drizzle ORM).
 4. **Storage**: S3-compatible object storage (MinIO for on-premise, AWS S3 for cloud).
 5. **Reverse Proxy**: Nginx handles routing `/api/*` to the backend and all other traffic to the Astro frontend.
@@ -15,9 +15,16 @@ LabRepo is a full-stack monolithic application split into two main components:
 
 See `.env.example` for a complete list of required environment variables. Key variables include:
 
-### Authentication
-* `PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk frontend key
-* `CLERK_SECRET_KEY`: Clerk backend secret
+### Authentication (Single Switch: `AUTH_PROVIDER`)
+LabRepo uses an Auth Adapter Pattern across both frontend (`astro.config.mjs`, `src/auth/`) and backend (`server/src/auth/`). Set **one** env var and rebuild/restart to switch providers:
+* `AUTH_PROVIDER`: `clerk` | `better-auth` | `dev` (defaults to `dev` when `ENV=development`, otherwise `clerk`)
+* When `AUTH_PROVIDER=clerk`: `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
+* When `AUTH_PROVIDER=better-auth`: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (optional: `GOOGLE_AUTH_CLIENT_ID`/`SECRET`, `GITHUB_CLIENT_ID`/`SECRET`)
+
+To add a new provider:
+1. Implement `AuthProvider` in `server/src/auth/providers/<name>.ts` and register it in `server/src/auth/resolver.ts`.
+2. Implement `server.ts`, `client.ts`, and `ui/{SignInTrigger,SignUpTrigger,AccountMenu,AuthModal}.astro` in `src/auth/providers/<name>/` and allow `<name>` in `astro.config.mjs`.
+3. Set `AUTH_PROVIDER=<name>`, rebuild the frontend, and restart the backend.
 
 ### Database & Storage
 * `DATABASE_URL`: PostgreSQL connection string (e.g. `postgresql://user:pass@host:5432/db`)
@@ -27,7 +34,7 @@ See `.env.example` for a complete list of required environment variables. Key va
 ### Application
 * `API_PORT`, `API_HOST`: Backend configuration
 * `PORT`, `HOST`: Frontend configuration
-* `ADMIN_USER_ID`, `CLERK_ADMIN_USER_ID`: IDs of users granted admin access
+* `ADMIN_USER_ID` (legacy alias: `CLERK_ADMIN_USER_ID`): IDs of users granted admin access
 
 ## Local Development vs. Docker Workflow
 
@@ -56,7 +63,7 @@ The database schema is defined in `server/src/db/schema.ts` and managed via Driz
 LabRepo is designed to be easily deployed on a single VPS or PaaS like Coolify.
 
 1. **Clone the repository** to your server.
-2. **Copy `.env.example` to `.env`** and configure your secrets (Database, Clerk, MinIO).
+2. **Copy `.env.example` to `.env`** and configure your secrets (Database, Auth provider, MinIO/Google Drive).
 3. **Start the stack**:
    ```bash
    docker-compose up -d --build

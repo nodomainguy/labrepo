@@ -14,7 +14,8 @@ const nowIso = sql`to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z
 // ─── Users ────────────────────────────────────────────
 export const users = pgTable('users', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  clerkId: text('clerk_id').notNull().unique(),
+  // Physical column stays `clerk_id` for zero-downtime compatibility with existing databases.
+  authId: text('clerk_id').notNull().unique(),
   onboardingCompleted: integer('onboarding_completed').notNull().default(0),
   uploadsSuspended: integer('uploads_suspended').notNull().default(0),
   suspensionReason: text('suspension_reason'),
@@ -305,3 +306,6 @@ export const messages = pgTable(
     index('idx_messages_created').on(table.createdAt),
   ]
 );
+
+// ─── Better Auth tables (additive, ba_* prefix) ──────
+export { baUser, baSession, baAccount, baVerification } from '../auth/providers/better-auth/schema.js';

@@ -1,7 +1,9 @@
 ---
 import Layout from "../Layouts/Layout.astro";
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from '../auth/guards';
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -35,17 +37,13 @@ if (!userId) {
     </div>
 
     <script>
+      import { authClient } from "../auth/client";
+
       document.addEventListener("DOMContentLoaded", async () => {
         const api = (window as any).__labrepo_api;
         const showToast = (window as any).__labrepo_showToast;
 
-        await new Promise<void>((r) => {
-          const c = () => {
-            if ((window as any).Clerk?.session) r();
-            else setTimeout(c, 100);
-          };
-          c();
-        });
+        await authClient.waitForReady();
 
         const typeIcons: Record<string, string> = {
           session: '<i class="bi bi-calendar3"></i>',

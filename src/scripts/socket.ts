@@ -1,23 +1,20 @@
 import { io, Socket } from 'socket.io-client';
+import { authClient } from '../auth/client';
 
 let socket: Socket | null = null;
 
 export async function initClientSocket() {
   if (socket) return socket;
-  
-  if (!window.Clerk || !window.Clerk.session) {
+
+  if (!authClient.isSignedIn()) {
     return null;
   }
-  
-  const token = await window.Clerk.session.getToken();
-  if (!token) return null;
 
+  const authOptions = await authClient.getSocketAuthOptions();
   const backendUrl = window.API_BASE_URL || 'http://localhost:3001';
 
   socket = io(backendUrl, {
-    auth: {
-      token
-    },
+    ...authOptions,
     transports: ['websocket', 'polling'], // Fallback
     reconnection: true,
     reconnectionAttempts: 10,
@@ -40,7 +37,6 @@ export async function initClientSocket() {
 
   // Global event listeners
   socket.on('friend_request', (data) => {
-    // Dispatch a custom event so UI components can react
     window.dispatchEvent(new CustomEvent('circles:friend_request', { detail: data }));
   });
 

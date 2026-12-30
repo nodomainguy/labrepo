@@ -1,5 +1,10 @@
 ---
-import { Show, UserButton, SignInButton, SignUpButton } from '@clerk/astro/components'
+import AuthGate from '../components/auth/AuthGate.astro';
+import SignInTrigger from '../components/auth/SignInTrigger.astro';
+import SignUpTrigger from '../components/auth/SignUpTrigger.astro';
+import AccountMenu from '../components/auth/AccountMenu.astro';
+import AuthModal from '../components/auth/AuthModal.astro';
+import { getAuthSession } from '../auth/guards';
 import { buildSEO, type SEOProps } from '../utils/seo'
 import AnnouncementBanner from '../components/AnnouncementBanner.tsx';
 
@@ -43,15 +48,12 @@ const finalSeoProps = { ...dynamicSeo, ...seoProps };
 if (title) finalSeoProps.title = title;
 const seo = buildSEO(finalSeoProps, currentPath)
 
-const auth = Astro.locals.auth ? Astro.locals.auth() : null;
-const userId = auth ? auth.userId : null;
+const authSession = getAuthSession(Astro.locals);
+const isAdmin = authSession.isAdmin;
+const isDev = __LABREPO_AUTH_PROVIDER__ === 'dev';
+const devRole = Astro.locals.devRole || 'devadmin';
 import { loadEnv } from "vite";
 const env = loadEnv(import.meta.env.MODE, process.cwd(), "");
-const ADMIN_USER_ID = env.ADMIN_USER_ID?.trim() || import.meta.env.ADMIN_USER_ID;
-const CLERK_ADMIN_USER_ID = env.CLERK_ADMIN_USER_ID?.trim() || import.meta.env.CLERK_ADMIN_USER_ID;
-const isAdmin = userId && (userId === ADMIN_USER_ID || userId === CLERK_ADMIN_USER_ID);
-const isDev = env.ENV?.trim() === 'development';
-const devRole = (Astro.locals as any).devRole || 'devadmin';
 const maxUploadSize = parseInt(env.MAX_UPLOAD_SIZE || '1073741824', 10);
 const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
 ---
@@ -111,21 +113,10 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
       window.MAX_UPLOAD_SIZE_MB = maxUploadSizeMb;
     </script>
 
+    <script id="__labrepo-auth" type="application/json" set:html={JSON.stringify(authSession).replace(/</g, '\\u003c')} />
     {isDev && (
-      <script define:vars={{ mockUserId: userId, devRole }}>
+      <script define:vars={{ devRole }}>
         window.__devRole = devRole;
-        window.Clerk = {
-          loaded: true,
-          isReady: () => true,
-          load: async () => {},
-          addListener: () => {},
-          session: {
-            getToken: async () => 'mock_token'
-          },
-          user: {
-            id: mockUserId || 'mock_dev_admin'
-          }
-        };
       </script>
     )}
 
@@ -217,7 +208,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
           {workspaceShell ? (
             <slot name="topbar-left" />
           ) : (
-            <Show when="signed-in">
+            <AuthGate when="signed-in">
               <nav class="app-topbar__nav" aria-label="Workspace Navigation">
                 <a href="/dashboard" class:list={["topbar-btn", { "is-active": currentPath === '/dashboard' }]}>
                   <i class="bi bi-grid-1x2"></i>
@@ -235,7 +226,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
                   </a>
                 )}
               </nav>
-            </Show>
+            </AuthGate>
           )}
         </div>
 
@@ -255,21 +246,18 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
           )}
 
           {isDev ? (
-            <div class="topbar-dev-badge" title={devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}>
-              <i class={`bi ${devRole === 'devadmin' ? 'bi-star-fill' : 'bi-person'}`}></i>
-              <span class="hide-mobile">{devRole === 'devadmin' ? 'DevAdmin' : 'TestUser'}</span>
-            </div>
+            <AccountMenu />
           ) : (
             <>
-              <Show when="signed-out">
-                <SignInButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
-                  <button class="topbar-btn">Sign In</button>
-                </SignInButton>
-                <SignUpButton mode="modal" fallbackRedirectUrl="/dashboard" forceRedirectUrl="/dashboard" asChild={true}>
-                  <button class="topbar-btn topbar-btn--primary">Get Started</button>
-                </SignUpButton>
-              </Show>
-              <Show when="signed-in">
+              <AuthGate when="signed-out">
+                <SignInTrigger redirectTo="/dashboard">
+                  <button type="button" class="topbar-btn">Sign In</button>
+                </SignInTrigger>
+                <SignUpTrigger redirectTo="/dashboard">
+                  <button type="button" class="topbar-btn topbar-btn--primary">Get Started</button>
+                </SignUpTrigger>
+              </AuthGate>
+              <AuthGate when="signed-in">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <div class="gdrive-topbar-widget group" id="gdrive-topbar-widget" style="display: none;">
                     <div class="gdrive-topbar-indicator" id="gdrive-topbar-indicator" title="Google Drive BYOS">
@@ -295,7 +283,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
                   </div>
 
                   <div class="topbar-avatar-wrap">
-                    <UserButton />
+                    <AccountMenu />
                     {isAdmin && (
                       <div class="gold-verified-tick" title="Admin">
                         <i class="bi bi-patch-check-fill"></i>
@@ -303,7 +291,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
                     )}
                   </div>
                 </div>
-              </Show>
+              </AuthGate>
             </>
           )}
         </div>
@@ -342,9 +330,11 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
         </footer>
     )}
 
+    <AuthModal />
     <script src="../scripts/api.ts"></script>
     <script>
       import { api } from "../scripts/api";
+      import { authClient } from "../auth/client";
       import { initClientSocket } from "../scripts/socket";
       import { getOrGenerateKeyPair } from "../scripts/e2e";
       
@@ -368,15 +358,14 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
 
         const widget = document.getElementById('gdrive-topbar-widget');
         
-        const waitForClerkSession = (attempts = 0) => {
-          if (window.Clerk && window.Clerk.session && window.Clerk.user) {
+        const initForSession = (user: any) => {
+          if (user) {
             initClientSocket();
             getOrGenerateKeyPair();
-          } else if (attempts < 150) {
-            setTimeout(() => waitForClerkSession(attempts + 1), 100);
           }
         };
-        waitForClerkSession();
+        authClient.waitForReady().then(initForSession);
+        authClient.onAuthChange(initForSession);
 
         if (!widget) return;
         

@@ -1,0 +1,188 @@
+---
+import { getAuthSession } from '../../../guards';
+
+const session = getAuthSession(Astro.locals);
+const user = session.user;
+const displayName = user?.displayName || user?.username || user?.email || 'Account';
+const initial = displayName.charAt(0).toUpperCase();
+---
+
+<div class="ba-account" id="ba-account-menu">
+  <button
+    type="button"
+    class="ba-account__btn"
+    id="ba-account-toggle"
+    aria-haspopup="menu"
+    aria-expanded="false"
+    title={displayName}
+  >
+    {user?.avatarUrl ? (
+      <img src={user.avatarUrl} alt={displayName} class="ba-account__avatar" />
+    ) : (
+      <span class="ba-account__initial">{initial}</span>
+    )}
+  </button>
+
+  <div class="ba-account__dropdown" id="ba-account-dropdown" role="menu" hidden>
+    <div class="ba-account__meta">
+      <div class="ba-account__name">{displayName}</div>
+      {user?.email && <div class="ba-account__email">{user.email}</div>}
+      {session.isAdmin && <span class="ba-account__role">Admin</span>}
+    </div>
+    <div class="ba-account__sep"></div>
+    <a href="/dashboard" class="ba-account__item" role="menuitem">
+      <i class="bi bi-grid-1x2"></i>
+      <span>Workspace</span>
+    </a>
+    <a href="/circles" class="ba-account__item" role="menuitem">
+      <i class="bi bi-chat-square-text"></i>
+      <span>Peers</span>
+    </a>
+    {session.isAdmin && (
+      <a href="/admin" class="ba-account__item" role="menuitem">
+        <i class="bi bi-shield-shaded"></i>
+        <span>Admin Panel</span>
+      </a>
+    )}
+    <div class="ba-account__sep"></div>
+    <button type="button" class="ba-account__item ba-account__item--danger" id="ba-signout-btn" role="menuitem">
+      <i class="bi bi-box-arrow-right"></i>
+      <span>Sign Out</span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .ba-account {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .ba-account__btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1px solid var(--color-divider, #e4e4e7);
+    background: #09090b;
+    color: #fafafa;
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .ba-account__btn:hover {
+    border-color: #dc2626;
+  }
+  .ba-account__avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ba-account__dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 220px;
+    background: var(--color-surface, #ffffff);
+    color: var(--color-ink, #09090b);
+    border: 1px solid var(--color-divider, #09090b);
+    box-shadow: 0 16px 40px rgba(9, 9, 11, 0.14);
+    z-index: 9999;
+    padding: 6px;
+  }
+  .ba-account__meta {
+    padding: 8px 10px;
+  }
+  .ba-account__name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .ba-account__email {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: var(--color-ink-muted, #71717a);
+    word-break: break-all;
+    margin-top: 2px;
+  }
+  .ba-account__role {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: #09090b;
+    color: #fafafa;
+  }
+  .ba-account__sep {
+    height: 1px;
+    background: var(--color-divider, #e4e4e7);
+    margin: 4px 0;
+  }
+  .ba-account__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  .ba-account__item:hover {
+    background: var(--color-surface-tile, #f4f4f5);
+  }
+  .ba-account__item--danger {
+    color: #dc2626;
+  }
+</style>
+
+<script>
+  import { authClient } from '../../../client';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('ba-account-menu');
+    const toggle = document.getElementById('ba-account-toggle');
+    const dropdown = document.getElementById('ba-account-dropdown');
+    const signOutBtn = document.getElementById('ba-signout-btn');
+
+    if (!root || !toggle || !dropdown) return;
+
+    const close = () => {
+      dropdown.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = dropdown.hidden;
+      dropdown.hidden = !willOpen;
+      toggle.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!root.contains(e.target as Node)) close();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+    });
+
+    signOutBtn?.addEventListener('click', async () => {
+      signOutBtn.setAttribute('disabled', 'true');
+      await authClient.signOut({ redirectTo: '/' });
+    });
+  });
+</script>

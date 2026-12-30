@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { getDb } from "../db/runtime.js";
 import { users } from "../db/schema.js";
 import { eq } from "drizzle-orm";
@@ -6,14 +6,15 @@ import { createOAuth2Client } from "../storage/resolver.js";
 import { writeAuditLog } from "../services/audit.service.js";
 import { google } from "googleapis";
 
-export function gdriveAuthRoutes() {
+export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
   const router = Router();
+  const guard: RequestHandler = requireAuth ?? ((_req, _res, next) => next());
 
   /**
    * GET /api/auth/gdrive — Start the OAuth2 consent flow.
    * Redirects the user to Google's consent screen.
    */
-  router.get("/api/auth/gdrive", async (req, res) => {
+  router.get("/api/auth/gdrive", guard, async (req, res) => {
     const oauth2Client = createOAuth2Client();
 
     // Store userId in the state param so we can associate it in the callback
@@ -107,7 +108,7 @@ export function gdriveAuthRoutes() {
         gdriveEmail,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.authId, userId));
 
     await writeAuditLog({
       userId,
@@ -126,7 +127,7 @@ export function gdriveAuthRoutes() {
   /**
    * GET /api/auth/gdrive/status — Check if the current user has connected Drive.
    */
-  router.get("/api/auth/gdrive/status", async (req, res) => {
+  router.get("/api/auth/gdrive/status", guard, async (req, res) => {
     const db = getDb();
     const [user] = await db
       .select({
@@ -134,7 +135,7 @@ export function gdriveAuthRoutes() {
         email: users.gdriveEmail,
       })
       .from(users)
-      .where(eq(users.clerkId, req.userId))
+      .where(eq(users.authId, req.userId))
       .limit(1);
 
     res.json({
@@ -147,14 +148,14 @@ export function gdriveAuthRoutes() {
   /**
    * POST /api/auth/gdrive/disconnect — Remove stored tokens.
    */
-  router.post("/api/auth/gdrive/disconnect", async (req, res) => {
+  router.post("/api/auth/gdrive/disconnect", guard, async (req, res) => {
     const db = getDb();
 
     // Optionally revoke the token at Google
     const [user] = await db
       .select({ refreshToken: users.gdriveRefreshToken })
       .from(users)
-      .where(eq(users.clerkId, req.userId))
+      .where(eq(users.authId, req.userId))
       .limit(1);
 
     if (user?.refreshToken) {
@@ -174,7 +175,7 @@ export function gdriveAuthRoutes() {
         gdriveEmail: null,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, req.userId));
+      .where(eq(users.authId, req.userId));
 
     await writeAuditLog({
       userId: req.userId,

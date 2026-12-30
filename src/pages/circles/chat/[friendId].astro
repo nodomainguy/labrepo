@@ -1,7 +1,9 @@
 ---
 import Layout from "../../../Layouts/Layout.astro";
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from "../../../auth/guards";
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -587,6 +589,21 @@ const { friendId } = Astro.params;
 </style>
 
 <script>
+  import { authClient } from '../../../auth/client';
+
+  // Helper for provider-agnostic authenticated fetches in this page
+  async function authFetch(url: string, init: RequestInit = {}) {
+    const authHeaders = await authClient.getAuthHeaders();
+    return fetch(url, {
+      ...init,
+      credentials: authClient.getCredentialsMode(),
+      headers: {
+        ...authHeaders,
+        ...(init.headers as Record<string, string> || {}),
+      },
+    });
+  }
+
   // E2E Encryption Logic using Web Crypto API
   
   function arrayBufferToBase64(buffer: ArrayBuffer) {
@@ -615,10 +632,8 @@ const { friendId } = Astro.params;
   document.addEventListener('DOMContentLoaded', () => {
     const clearChatAction = async () => {
       if (!confirm('Clear your copy of the chat history? This will not affect your friend.')) return;
-      const token = await window.Clerk?.session?.getToken();
-      await fetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}/clear`, {
+      await authFetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}/clear`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
       });
       const msgsContainer = document.getElementById('messages-container');
       if (msgsContainer) msgsContainer.innerHTML = '';
@@ -716,11 +731,7 @@ const { friendId } = Astro.params;
 
     function startChat() {
       // Fetch friend profile for header
-      window.Clerk?.session?.getToken().then((token: string | null) => {
-        return fetch(`${window.API_BASE_URL || ''}/api/users/${FRIEND_ID}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-      }).then((res: Response) => res.json()).then((user: any) => {
+      authFetch(`${window.API_BASE_URL || ''}/api/users/${FRIEND_ID}`).then((res: Response) => res.json()).then((user: any) => {
           const nameEl = document.getElementById('chat-friend-name');
           const avatarContainer = document.getElementById('chat-header-avatar-container');
           if (avatarContainer && user.avatar) {
@@ -757,23 +768,17 @@ const { friendId } = Astro.params;
       attemptInit();
     }
 
-    const waitForClerkSession = (attempts = 0) => {
-      if (window.Clerk && window.Clerk.session && window.Clerk.user) {
+    authClient.waitForReady().then((user) => {
+      if (user) {
         startChat();
         fetchPendingBadge();
-      } else if (attempts < 150) {
-        setTimeout(() => waitForClerkSession(attempts + 1), 100);
       }
-    };
-    waitForClerkSession();
+    });
 
     async function fetchPendingBadge() {
       try {
-        const token = await window.Clerk?.session?.getToken();
-        if (!token) return;
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        if (!authClient.isSignedIn()) return;
+        const res = await authFetch(`${window.API_BASE_URL || ''}/api/friends`);
         if (res.ok) {
           const data = await res.json();
           const pending = data.friendships.filter((f: any) => f.status === 'pending');
@@ -797,12 +802,8 @@ const { friendId } = Astro.params;
       if (!keyPair) throw new Error('Failed to load local key pair');
       myKeyPair = keyPair;
 
-      const token = await window.Clerk?.session?.getToken();
-      
       // Fetch friend's public key
-      const res = await fetch(`${window.API_BASE_URL || ''}/api/keys/${FRIEND_ID}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const res = await authFetch(`${window.API_BASE_URL || ''}/api/keys/${FRIEND_ID}`);
       if (!res.ok) throw new Error('Friend_Key_Missing');
       const { publicKey: friendPubBase64 } = await res.json();
       
@@ -856,10 +857,7 @@ const { friendId } = Astro.params;
     }
 
     async function fetchHistory() {
-      const token = await window.Clerk?.session?.getToken();
-      const res = await fetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const res = await authFetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`);
       if (res.ok) {
         const { messages } = await res.json();
         for (const msg of messages) {
@@ -872,10 +870,8 @@ const { friendId } = Astro.params;
     }
 
     async function markRead() {
-      const token = await window.Clerk?.session?.getToken();
-      await fetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}/read`, {
+      await authFetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}/read`, {
         method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
       });
     }
 
@@ -944,8 +940,7 @@ const { friendId } = Astro.params;
         fileContainer.style.marginTop = '8px';
         contentWrapper.appendChild(fileContainer);
         
-        window.Clerk?.session?.getToken().then((token: string | null) => {
-          const downloadUrl = `${window.API_BASE_URL || ''}/api/shares/download/${file.id}?token=${token}`;
+        authClient.decorateProtectedUrl(`${window.API_BASE_URL || ''}/api/shares/download/${file.id}`).then((downloadUrl: string) => {
           const ext = file.name.split('.').pop()?.toLowerCase();
           
           if (['mp4', 'webm', 'ogg'].includes(ext as string)) {
@@ -1045,10 +1040,8 @@ const { friendId } = Astro.params;
              
              contentWrapper.style.display = 'none';
              maskDiv.onclick = async () => {
-                const token = await window.Clerk?.session?.getToken();
-                const res = await fetch(`${window.API_BASE_URL || ''}/api/messages/${msgId}/view`, {
+                const res = await authFetch(`${window.API_BASE_URL || ''}/api/messages/${msgId}/view`, {
                    method: 'PUT',
-                   headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -1078,9 +1071,8 @@ const { friendId } = Astro.params;
                          
                          if (isExhausted) {
                            // Call exhaust endpoint to delete from GDrive
-                           fetch(`${window.API_BASE_URL || ''}/api/messages/${msgId}/exhaust`, {
+                           authFetch(`${window.API_BASE_URL || ''}/api/messages/${msgId}/exhaust`, {
                               method: 'DELETE',
-                              headers: { 'Authorization': `Bearer ${token}` }
                            }).catch(console.error);
                            
                            maskDiv.style.opacity = '0.5';
@@ -1145,10 +1137,9 @@ const { friendId } = Astro.params;
         viewTwiceToggle.style.color = 'var(--color-ink-muted)';
       }
       
-      const token = await window.Clerk?.session?.getToken();
-      const res = await fetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`, {
+      const res = await authFetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ encryptedContent, iv, maxViews })
       });
       const data = await res.json();
@@ -1185,16 +1176,13 @@ const { friendId } = Astro.params;
         }
 
         try {
-          const token = await window.Clerk?.session?.getToken();
           // Extract base URL to avoid token duplication if token is already in href
           let fetchUrl = fileLink.href;
           if (fetchUrl.includes('?token=')) {
             fetchUrl = fetchUrl.split('?token=')[0];
           }
           
-          const res = await fetch(fetchUrl, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
+          const res = await authFetch(fetchUrl);
           if (!res.ok) throw new Error('Download failed');
           
           let filename = fileLink.getAttribute('download') || 'downloaded_file';
@@ -1256,14 +1244,12 @@ const { friendId } = Astro.params;
         msgsContainer!.scrollTop = msgsContainer!.scrollHeight;
         
         try {
-          const token = await window.Clerk?.session?.getToken();
           const formData = new FormData();
           formData.append('file', file);
           formData.append('friendId', FRIEND_ID || '');
           
-          const uploadRes = await fetch(`${window.API_BASE_URL || ''}/api/shares/upload`, {
+          const uploadRes = await authFetch(`${window.API_BASE_URL || ''}/api/shares/upload`, {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` },
             body: formData
           });
           
@@ -1275,9 +1261,9 @@ const { friendId } = Astro.params;
           const text = `Shared a file`;
           const { encryptedContent, iv } = await encryptMessage(text);
           
-          await fetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`, {
+          await authFetch(`${window.API_BASE_URL || ''}/api/messages/${FRIEND_ID}`, {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ encryptedContent, iv, sharedFileId, maxViews })
           });
           

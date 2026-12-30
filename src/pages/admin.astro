@@ -1,33 +1,20 @@
 ---
 import Layout from '../Layouts/Layout.astro';
-import { Show } from '@clerk/astro/components';
+import AuthGate from '../components/auth/AuthGate.astro';
+import { getAuthSession } from '../auth/guards';
 import { defaultSEO } from '../utils/seo';
 
 import { loadEnv } from "vite";
 const env = loadEnv(import.meta.env.MODE, process.cwd(), "");
-const ADMIN_USER_ID = env.ADMIN_USER_ID?.trim() || import.meta.env.ADMIN_USER_ID;
-const CLERK_ADMIN_USER_ID = env.CLERK_ADMIN_USER_ID?.trim() || import.meta.env.CLERK_ADMIN_USER_ID;
-const isDevBypass = env.ENV?.trim() === 'development';
 
 const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824', 10) / (1024 * 1024));
 const uploadsPerMinute = parseInt(env.UPLOADS_PER_MINUTE || '20', 10);
 const loginRateLimit = parseInt(env.LOGIN_RATE_LIMIT || '10', 10);
 const maxRepositories = parseInt(env.MAX_REPOSITORIES || '50', 10);
 
-if (!isDevBypass) {
-  const user = await Astro.locals.currentUser();
-  if (!user) {
-    return Astro.redirect('/');
-  }
-
-  // Strict role check
-  if (
-    user.publicMetadata?.role !== 'admin' &&
-    user.id !== ADMIN_USER_ID &&
-    user.id !== CLERK_ADMIN_USER_ID
-  ) {
-    return Astro.redirect('/');
-  }
+const session = getAuthSession(Astro.locals);
+if (!session.userId || !session.isAdmin) {
+  return Astro.redirect('/');
 }
 
 const siteUrl = import.meta.env.PUBLIC_SITE_URL ? import.meta.env.PUBLIC_SITE_URL : Astro.url.origin;
@@ -35,7 +22,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
 ---
 
 <Layout title="Admin" showNav={true}>
-  <Show when="signed-out">
+  <AuthGate when="signed-out">
     <div class="container py-12">
       <div class="admin-card admin-card--hero max-w-xl mx-auto">
         <div class="admin-card__icon-badge">
@@ -45,9 +32,9 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         <p class="text-lead text-muted mt-2">Please sign in with an authorized account to view this moderation panel.</p>
       </div>
     </div>
-  </Show>
+  </AuthGate>
 
-  <Show when="signed-in">
+  <AuthGate when="signed-in">
     <div class="container page-content">
       <!-- Loading state -->
       <div id="admin-loading" class="empty-state">
@@ -473,15 +460,9 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
           image: '/images/3d_folder.png',
         };
 
-        // Wait for Clerk to be ready
-        await new Promise<void>((resolve) => {
-          const check = () => {
-            const c = (window as any).Clerk;
-            if (c && (typeof c.isReady === 'function' ? c.isReady() : c.loaded)) resolve();
-            else setTimeout(check, 100);
-          };
-          check();
-        });
+        // Wait for auth adapter readiness
+        const { authClient } = await import("../auth/client");
+        await authClient.waitForReady();
 
         const loadingEl = document.getElementById("admin-loading")!;
         const deniedEl = document.getElementById("admin-denied")!;
@@ -793,6 +774,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
             }
 
             container.innerHTML = users.map((user: any) => {
+              const uid = user.user_id || user.clerk_id;
               const isSuspended = Boolean(user.uploads_suspended);
               const hasFlags = (user.open_flags || 0) > 0;
               const timeAgo = user.created_at ? formatRelativeTime(user.created_at) : "—";
@@ -807,7 +789,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                       </div>
                       <div class="admin-user-row__info">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <span class="text-caption font-semibold admin-user-row__id">${user.clerk_id}</span>
+                          <span class="text-caption font-semibold admin-user-row__id">${uid}</span>
                           ${isSuspended ? '<span class="admin-badge admin-badge--danger">suspended</span>' : ''}
                           ${hasFlags ? `<span class="admin-badge admin-badge--warning">${user.open_flags} flag${user.open_flags > 1 ? 's' : ''}</span>` : ''}
                           ${!user.onboarding_completed ? '<span class="admin-badge admin-badge--info">new</span>' : ''}
@@ -838,10 +820,10 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                   </div>
                   <div class="admin-user-row__actions">
                     ${isSuspended
-                      ? `<button class="btn btn--dark-utility btn--sm btn-user-restore" data-uid="${user.clerk_id}"><i class="bi bi-arrow-counterclockwise"></i> Restore</button>
-                         <button class="btn btn--danger btn--sm btn-user-harddelete" data-uid="${user.clerk_id}"><i class="bi bi-trash"></i> Hard Delete</button>`
-                      : `<button class="btn btn--dark-utility btn--sm btn-user-extensions" data-uid="${user.clerk_id}" data-exts="${user.allowed_extensions || ''}"><i class="bi bi-file-earmark-plus"></i> Extensions</button>
-                         <button class="btn btn--danger btn--sm btn-user-suspend" data-uid="${user.clerk_id}"><i class="bi bi-slash-circle"></i> Suspend</button>`
+                      ? `<button class="btn btn--dark-utility btn--sm btn-user-restore" data-uid="${uid}"><i class="bi bi-arrow-counterclockwise"></i> Restore</button>
+                         <button class="btn btn--danger btn--sm btn-user-harddelete" data-uid="${uid}"><i class="bi bi-trash"></i> Hard Delete</button>`
+                      : `<button class="btn btn--dark-utility btn--sm btn-user-extensions" data-uid="${uid}" data-exts="${user.allowed_extensions || ''}"><i class="bi bi-file-earmark-plus"></i> Extensions</button>
+                         <button class="btn btn--danger btn--sm btn-user-suspend" data-uid="${uid}"><i class="bi bi-slash-circle"></i> Suspend</button>`
                     }
                   </div>
                 </div>
@@ -1055,27 +1037,9 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               const btn = (e.target as HTMLElement).querySelector('button');
               if (btn) btn.disabled = true;
               
-              const token = await window.Clerk.session?.getToken();
-              if (!token) throw new Error("No session token");
-              const res = await fetch(`/api/admin/seo/og-image`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
-                body: formData,
-              });
-              
-              if (res.ok) {
-                showToast('Image uploaded successfully', 'success');
-                // The image preview is already updated locally via the change listener,
-                // but loadSEOData ensures the saved image is fetched properly as the new fallback source of truth.
-                loadSEOData();
-              } else {
-                let errorMsg = 'Upload failed';
-                try {
-                  const errorData = await res.json();
-                  if (errorData.error) errorMsg = errorData.error;
-                } catch (e) {}
-                throw new Error(errorMsg);
-              }
+              await api.uploadOgImage(formData);
+              showToast('Image uploaded successfully', 'success');
+              loadSEOData();
             } catch (err: any) {
               showToast(err.message || 'Failed to upload image', 'error');
             } finally {
@@ -1404,5 +1368,5 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         .admin-tab { padding: 8px 12px; font-size: .8rem; }
       }
     </style>
-  </Show>
+  </AuthGate>
 </Layout>

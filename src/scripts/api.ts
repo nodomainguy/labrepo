@@ -1,23 +1,12 @@
 /**
  * LabRepo — Client-side API helper
- * Handles authenticated requests to the Express backend via Clerk session tokens.
+ * Handles authenticated requests to the Express backend via the active AuthAdapter
+ * (Bearer tokens for Clerk, HTTP-only cookies for Better Auth / Dev).
  */
+
+import { authClient } from '../auth/client';
 
 const API_BASE = '/api';
-
-/**
- * Get the current Clerk session token.
- */
-async function getToken(): Promise<string | null> {
-  try {
-    // @ts-ignore — Clerk injects this globally
-    const clerk = window.Clerk;
-    if (!clerk?.session) return null;
-    return await clerk.session.getToken();
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Make an authenticated API request.
@@ -26,14 +15,14 @@ async function request<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = await getToken();
-  if (!token) {
+  if (!authClient.isSignedIn()) {
     throw new Error('Not authenticated');
   }
 
+  const authHeaders = await authClient.getAuthHeaders();
   const url = `${API_BASE}${path}`;
   const headers: Record<string, string> = {
-    'Authorization': `Bearer ${token}`,
+    ...authHeaders,
     ...(options.headers as Record<string, string> || {}),
   };
 
@@ -45,6 +34,7 @@ async function request<T = any>(
   const response = await fetch(url, {
     ...options,
     headers,
+    credentials: authClient.getCredentialsMode(),
     signal: options.signal || (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined),
   });
 
@@ -80,9 +70,8 @@ export const api = {
   completeOnboarding: () => request('/user/complete-onboarding', { method: 'POST', body: JSON.stringify({}) }),
   getGDriveStatus: () => request('/auth/gdrive/status'),
   connectGDrive: async () => {
-    const token = await getToken();
-    if (!token) throw new Error('Not authenticated');
-    window.location.href = `/api/auth/gdrive?token=${encodeURIComponent(token)}`;
+    if (!authClient.isSignedIn()) throw new Error('Not authenticated');
+    window.location.href = await authClient.decorateProtectedUrl('/api/auth/gdrive');
     return new Promise(() => {}); // Prevent immediate UI reset while redirecting
   },
   disconnectGDrive: () => request('/auth/gdrive/disconnect', { method: 'POST' }),
@@ -132,8 +121,8 @@ export const api = {
   getFiles: (workId: number) => request(`/works/${workId}/files`),
   uploadFiles: (workId: number, files: FileList | File[], onProgress?: (loaded: number, total: number) => void) => {
     return new Promise<any>(async (resolve, reject) => {
-      const token = await getToken();
-      if (!token) return reject(new Error('Not authenticated'));
+      if (!authClient.isSignedIn()) return reject(new Error('Not authenticated'));
+      const authHeaders = await authClient.getAuthHeaders();
 
       const formData = new FormData();
       for (const file of files) {
@@ -142,7 +131,10 @@ export const api = {
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${API_BASE}/works/${workId}/files`);
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.withCredentials = authClient.getCredentialsMode() === 'include';
+      for (const [k, v] of Object.entries(authHeaders)) {
+        xhr.setRequestHeader(k, v);
+      }
 
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable && onProgress) {
@@ -169,9 +161,12 @@ export const api = {
     });
   },
   downloadFile: async (id: number, onProgress?: (loaded: number, total: number) => void) => {
-    const token = await getToken();
+    const authHeaders = await authClient.getAuthHeaders();
     const url = `${API_BASE}/files/${id}`;
-    const response = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+    const response = await fetch(url, {
+      headers: authHeaders,
+      credentials: authClient.getCredentialsMode(),
+    });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.error || `Download failed: ${response.status}`);
@@ -231,6 +226,10 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(data),
   }),
+  uploadOgImage: (formData: FormData) => request('/admin/seo/og-image', {
+    method: 'POST',
+    body: formData,
+  }),
   getAdminConfig: () => request('/admin/config'),
   updateAdminConfig: (data: any) => request('/admin/config', {
     method: 'POST',
@@ -269,10 +268,26 @@ export const api = {
 
   // Circles & Shares
   getFriends: () => request('/friends'),
+  discoverUsers: (q?: string) => request(`/friends/discover?q=${encodeURIComponent(q || '')}`),
+  sendFriendRequest: (targetUserId: string) =>
+    request('/friends/request', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId }),
+    }),
+  updateBio: (bio: string) =>
+    request('/friends/bio', {
+      method: 'POST',
+      body: JSON.stringify({ bio }),
+    }),
   acceptFriend: (id: number | string) => request(`/friends/${id}/accept`, { method: 'POST' }),
   deleteFriend: (id: number | string) => request(`/friends/${id}`, { method: 'DELETE' }),
   getUserProfile: (userId: string) => request(`/users/${userId}`),
   getUserPublicKey: (userId: string) => request(`/keys/${userId}`),
+  savePublicKey: (publicKey: string) =>
+    request('/keys', {
+      method: 'POST',
+      body: JSON.stringify({ publicKey }),
+    }),
   getMessages: (friendId: string) => request(`/messages/${friendId}`),
   sendMessage: (friendId: string, payload: { encryptedContent: string; iv: string; sharedFileId?: number; maxViews?: number }) =>
     request(`/messages/${friendId}`, {
@@ -293,10 +308,11 @@ export const api = {
       body: JSON.stringify({ fileId, friendId }),
     }),
   downloadShare: async (sharedFileId: number) => {
-    const token = await getToken();
-    if (!token) throw new Error('Not authenticated');
+    if (!authClient.isSignedIn()) throw new Error('Not authenticated');
+    const authHeaders = await authClient.getAuthHeaders();
     const res = await fetch(`${API_BASE}/shares/download/${sharedFileId}`, {
-      headers: { 'Authorization': `Bearer ${token}` },
+      headers: authHeaders,
+      credentials: authClient.getCredentialsMode(),
       signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined,
     });
     if (!res.ok) {

@@ -2,30 +2,26 @@ import { Router } from 'express';
 import { getDb } from '../db/runtime.js';
 import { friendships, users } from '../db/schema.js';
 import { eq, or, and, inArray } from 'drizzle-orm';
-import { clerkClient } from '../auth/clerk.js';
+import { getAuthProvider } from '../auth/resolver.js';
 import { getIo } from '../socket.js';
 
 export const friendRoutes = Router();
 
-// Helper to get formatted username from clerk user object
-function getUsername(user: any) {
-  return user.username || (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : (user.firstName || 'Unknown User'));
-}
-
-function getAvatar(user: any) {
-  return user.imageUrl || user.profileImageUrl || '';
-}
-
-// List all friendships for the current user
+// Get public profile for a user
 friendRoutes.get('/api/users/:id', async (req, res) => {
   try {
-    const user = await clerkClient.users.getUser(req.params.id);
-    const adminId = process.env.ADMIN_USER_ID || process.env.CLERK_ADMIN_USER_ID;
-    const isAdmin = user.id === adminId || user.publicMetadata?.role === 'admin';
+    const provider = await getAuthProvider();
+    const user = await provider.getUserById(req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+    const isAdmin = await provider.isAdmin(user.id, user);
     res.json({
-      username: getUsername(user),
-      avatar: getAvatar(user),
-      isAdmin
+      id: user.id,
+      username: user.username,
+      avatar: user.avatarUrl,
+      isAdmin,
     });
   } catch (err: any) {
     res.status(404).json({ error: 'User not found' });
@@ -49,29 +45,27 @@ friendRoutes.get('/api/friends', async (req, res) => {
     }
 
     const friendsData: Record<string, { username: string, avatar: string, bio: string, isAdmin?: boolean }> = {};
-    const adminId = process.env.ADMIN_USER_ID || process.env.CLERK_ADMIN_USER_ID;
     
     if (friendIds.size > 0) {
       const friendIdsArray = Array.from(friendIds);
+      const provider = await getAuthProvider();
       
-      // Fetch clerk profiles
-      const clerkUsers = await clerkClient.users.getUserList({
-        userId: friendIdsArray
-      });
+      // Fetch auth profiles
+      const authUsers = await provider.getUsersByIds(friendIdsArray);
       
       // Fetch DB bios
-      const dbUsers = await db.select({ clerkId: users.clerkId, bio: users.bio })
+      const dbUsers = await db.select({ authId: users.authId, bio: users.bio })
         .from(users)
-        .where(inArray(users.clerkId, friendIdsArray));
+        .where(inArray(users.authId, friendIdsArray));
 
-      const bioMap = new Map(dbUsers.map(u => [u.clerkId, u.bio || '']));
+      const bioMap = new Map(dbUsers.map(u => [u.authId, u.bio || '']));
 
-      for (const cu of clerkUsers.data) {
-        const isAdmin = cu.id === adminId || cu.publicMetadata?.role === 'admin';
-        friendsData[cu.id] = { 
-          username: getUsername(cu),
-          avatar: getAvatar(cu),
-          bio: bioMap.get(cu.id) || '',
+      for (const au of authUsers) {
+        const isAdmin = await provider.isAdmin(au.id, au);
+        friendsData[au.id] = { 
+          username: au.username,
+          avatar: au.avatarUrl,
+          bio: bioMap.get(au.id) || '',
           isAdmin
         };
       }
@@ -109,16 +103,15 @@ friendRoutes.get('/api/friends/discover', async (req, res) => {
     const db = getDb();
     const userId = req.userId!;
 
-    // Query clerk for users
-    let clerkUsers;
-    if (!query || query.length < 2) {
-      clerkUsers = await clerkClient.users.getUserList({ limit: 50 }); // Fetch top 50 if no query
-    } else {
-      clerkUsers = await clerkClient.users.getUserList({ query: query, limit: 20 });
-    }
+    const provider = await getAuthProvider();
+    const limit = !query || query.length < 2 ? 50 : 20;
+    const discoveredUsers = await provider.listUsers({
+      query: query && query.length >= 2 ? query : undefined,
+      limit,
+    });
 
     // Exclude self
-    const filteredUsers = clerkUsers.data.filter(u => u.id !== userId);
+    const filteredUsers = discoveredUsers.filter(u => u.id !== userId);
 
     if (filteredUsers.length === 0) {
       return res.json({ users: [] });
@@ -127,10 +120,10 @@ friendRoutes.get('/api/friends/discover', async (req, res) => {
     const userIds = filteredUsers.map(u => u.id);
 
     // Fetch bios
-    const dbUsers = await db.select({ clerkId: users.clerkId, bio: users.bio })
+    const dbUsers = await db.select({ authId: users.authId, bio: users.bio })
       .from(users)
-      .where(inArray(users.clerkId, userIds));
-    const bioMap = new Map(dbUsers.map(u => [u.clerkId, u.bio || '']));
+      .where(inArray(users.authId, userIds));
+    const bioMap = new Map(dbUsers.map(u => [u.authId, u.bio || '']));
 
     // Get current friendships
     const userFriendships = await db
@@ -144,21 +137,19 @@ friendRoutes.get('/api/friends/discover', async (req, res) => {
       friendshipMap.set(otherId, f);
     }
 
-    const adminId = process.env.ADMIN_USER_ID || process.env.CLERK_ADMIN_USER_ID;
-
-    const result = filteredUsers.map(u => {
+    const result = await Promise.all(filteredUsers.map(async u => {
       const existing = friendshipMap.get(u.id);
-      const isAdmin = u.id === adminId || u.publicMetadata?.role === 'admin';
+      const isAdmin = await provider.isAdmin(u.id, u);
       return {
         id: u.id,
-        username: getUsername(u),
-        avatar: getAvatar(u),
+        username: u.username,
+        avatar: u.avatarUrl,
         bio: bioMap.get(u.id) || '',
         isAdmin,
         friendshipStatus: existing ? existing.status : 'none',
         isOutgoing: existing ? existing.requesterId === userId : false
       };
-    });
+    }));
 
     res.json({ users: result });
   } catch (err: any) {
@@ -170,10 +161,11 @@ friendRoutes.get('/api/friends/discover', async (req, res) => {
 friendRoutes.post('/api/friends/request', async (req, res) => {
   const db = getDb();
   const userId = req.userId!;
-  const { clerkId } = req.body;
+  // Accept provider-agnostic targetUserId/userId, with fallback to legacy clerkId
+  const targetUserId = (req.body?.targetUserId || req.body?.userId || req.body?.clerkId) as string | undefined;
 
-  if (!clerkId) return res.status(400).json({ error: 'Missing clerkId' });
-  if (clerkId === userId) return res.status(400).json({ error: 'Cannot send request to yourself' });
+  if (!targetUserId) return res.status(400).json({ error: 'Missing targetUserId' });
+  if (targetUserId === userId) return res.status(400).json({ error: 'Cannot send request to yourself' });
 
   try {
     const [existing] = await db
@@ -181,8 +173,8 @@ friendRoutes.post('/api/friends/request', async (req, res) => {
       .from(friendships)
       .where(
         or(
-          and(eq(friendships.requesterId, userId), eq(friendships.receiverId, clerkId)),
-          and(eq(friendships.requesterId, clerkId), eq(friendships.receiverId, userId))
+          and(eq(friendships.requesterId, userId), eq(friendships.receiverId, targetUserId)),
+          and(eq(friendships.requesterId, targetUserId), eq(friendships.receiverId, userId))
         )
       )
       .limit(1);
@@ -191,12 +183,12 @@ friendRoutes.post('/api/friends/request', async (req, res) => {
 
     const [newRequest] = await db.insert(friendships).values({
       requesterId: userId,
-      receiverId: clerkId,
+      receiverId: targetUserId,
       status: 'pending',
     }).returning();
 
     try {
-      getIo().to(clerkId).emit('friend_request', newRequest);
+      getIo().to(targetUserId).emit('friend_request', newRequest);
     } catch (e) {
       console.warn('Failed to emit friend_request', e);
     }
@@ -279,7 +271,7 @@ friendRoutes.post('/api/friends/bio', async (req, res) => {
   const { bio } = req.body;
 
   try {
-    await db.update(users).set({ bio }).where(eq(users.clerkId, userId));
+    await db.update(users).set({ bio }).where(eq(users.authId, userId));
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to update bio', details: err.message });

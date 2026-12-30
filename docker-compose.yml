@@ -101,7 +101,8 @@ services:
     build:
       context: .
       args:
-        PUBLIC_CLERK_PUBLISHABLE_KEY: ${PUBLIC_CLERK_PUBLISHABLE_KEY}
+        AUTH_PROVIDER: ${AUTH_PROVIDER:-clerk}
+        PUBLIC_CLERK_PUBLISHABLE_KEY: ${PUBLIC_CLERK_PUBLISHABLE_KEY:-}
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file: .env

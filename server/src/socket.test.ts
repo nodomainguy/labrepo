@@ -3,6 +3,9 @@ import assert from 'node:assert';
 import { createServer } from 'http';
 import { io as Client, Socket } from 'socket.io-client';
 import { initSocket, getIo } from './socket.js';
+import { setAuthProviderForTesting } from './auth/resolver.js';
+import { DevAuthProvider } from './auth/providers/dev.js';
+import { ClerkAuthProvider } from './auth/providers/clerk.js';
 
 describe('Socket.IO E2E Delivery, Auth, and Reconnection', () => {
   let io: any, serverSocket: any;
@@ -11,6 +14,7 @@ describe('Socket.IO E2E Delivery, Auth, and Reconnection', () => {
   let port: number;
 
   before(async () => {
+    setAuthProviderForTesting(new DevAuthProvider());
     return new Promise<void>((resolve) => {
       httpServer = createServer();
       io = initSocket(httpServer);
@@ -30,17 +34,23 @@ describe('Socket.IO E2E Delivery, Auth, and Reconnection', () => {
           }
         });
         
-        let connections = 0;
+        let readyCount = 0;
+        const onReady = () => {
+          readyCount++;
+          if (readyCount === 4) resolve();
+        };
+        clientSocket1.once('connect', onReady);
+        clientSocket2.once('connect', onReady);
         io.on('connection', (socket: any) => {
           serverSocket = socket;
-          connections++;
-          if (connections === 2) resolve();
+          onReady();
         });
       });
     });
   });
 
   after(() => {
+    setAuthProviderForTesting(null);
     io.close();
     if (clientSocket1) clientSocket1.close();
     if (clientSocket2) clientSocket2.close();
@@ -83,14 +93,23 @@ describe('Socket.IO E2E Delivery, Auth, and Reconnection', () => {
     });
   });
 
-  it('should fail authorization if no token and no dev cookie', async () => {
-    return new Promise<void>((resolve) => {
-      const unauthSocket = Client(`http://localhost:${port}`, { reconnection: false });
-      unauthSocket.on('connect_error', (err) => {
-        assert.strictEqual(err.message, 'Authentication error: Token missing');
-        unauthSocket.close();
-        resolve();
+  it('should fail authorization if no token when using a strict provider', async () => {
+    setAuthProviderForTesting(new ClerkAuthProvider());
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const unauthSocket = Client(`http://localhost:${port}`, { reconnection: false });
+        unauthSocket.on('connect', () => {
+          unauthSocket.close();
+          reject(new Error('Expected unauthenticated socket to be rejected'));
+        });
+        unauthSocket.on('connect_error', (err) => {
+          assert.strictEqual(err.message, 'Authentication error: Token missing');
+          unauthSocket.close();
+          resolve();
+        });
       });
-    });
+    } finally {
+      setAuthProviderForTesting(new DevAuthProvider());
+    }
   });
 });

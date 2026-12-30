@@ -2,9 +2,10 @@
 import Layout from "./Layout.astro";
 import WaveformBackground from "./components/WaveformBackground.astro";
 import SpatialSandbox from "./components/SpatialSandbox.astro";
+import { getAuthSession } from "../src/auth/guards";
 
-const auth = Astro.locals.auth ? Astro.locals.auth() : null;
-const isSignedIn = Boolean(auth?.userId);
+const authSession = getAuthSession(Astro.locals);
+const isSignedIn = Boolean(authSession.userId);
 
 const workflowSteps = [
   {

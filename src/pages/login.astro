@@ -1,0 +1,37 @@
+---
+import Layout from '../Layouts/Layout.astro';
+import { getAuthSession } from '../auth/guards';
+
+const session = getAuthSession(Astro.locals);
+const rawRedirect = Astro.url.searchParams.get('redirect') || '/dashboard';
+const redirectTo = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/dashboard';
+
+if (session.userId || __LABREPO_AUTH_PROVIDER__ === 'dev') {
+  return Astro.redirect(redirectTo);
+}
+
+if (__LABREPO_AUTH_PROVIDER__ === 'clerk') {
+  return Astro.redirect('/');
+}
+---
+
+<Layout title="Sign In" showNav={true} showFooter={true}>
+  <section class="container py-16 flex flex-col items-center justify-center text-center" style="min-height: calc(100vh - 200px);">
+    <p class="font-mono text-caption text-muted mb-2" style="letter-spacing: 0.14em; text-transform: uppercase;">Identity</p>
+    <h1 class="text-display-lg mb-3">Sign in to labrepo</h1>
+    <p class="text-lead text-muted mb-6" style="max-width: 440px;">Continue to your workspace and encrypted Peers.</p>
+    <button type="button" class="btn btn--primary" id="open-login-btn" data-redirect={redirectTo}>
+      Open Sign In
+    </button>
+  </section>
+
+  <script>
+    import { authClient } from '../auth/client';
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('open-login-btn');
+      const target = btn?.getAttribute('data-redirect') || '/dashboard';
+      authClient.openSignIn({ redirectTo: target });
+      btn?.addEventListener('click', () => authClient.openSignIn({ redirectTo: target }));
+    });
+  </script>
+</Layout>

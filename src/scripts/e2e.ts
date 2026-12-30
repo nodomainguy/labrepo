@@ -1,3 +1,5 @@
+import { authClient } from '../auth/client';
+
 export function arrayBufferToBase64(buffer: ArrayBuffer) {
   let binary = '';
   const bytes = new Uint8Array(buffer);
@@ -27,17 +29,17 @@ async function syncPublicKeyWithServer(publicKey: CryptoKey, userId: string): Pr
 
   inFlightSync = (async () => {
     try {
-      const clerk = (window as any).Clerk;
-      const token = await clerk?.session?.getToken?.();
-      if (!token) return;
+      if (!authClient.isSignedIn()) return;
+      const authHeaders = await authClient.getAuthHeaders();
 
       const exportedPub = await window.crypto.subtle.exportKey('spki', publicKey);
       const pubBase64 = arrayBufferToBase64(exportedPub);
 
       const res = await fetch(`${window.API_BASE_URL || ''}/api/keys`, {
         method: 'POST',
+        credentials: authClient.getCredentialsMode(),
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ publicKey: pubBase64 }),
@@ -82,7 +84,7 @@ async function importStoredKeyPair(rawJson: string): Promise<CryptoKeyPair | nul
 export async function getOrGenerateKeyPair(): Promise<CryptoKeyPair | null> {
   if (!window.crypto || !window.crypto.subtle) return null;
 
-  const userId: string = (window as any).Clerk?.user?.id || '';
+  const userId: string = authClient.getUserId() || '';
   const scopedKey = userId ? `e2e_keypair_${userId}` : 'e2e_keypair';
 
   // 1. Try user-scoped keypair first
@@ -102,12 +104,13 @@ export async function getOrGenerateKeyPair(): Promise<CryptoKeyPair | null> {
       const legacyPair = await importStoredKeyPair(legacyRaw);
       if (legacyPair) {
         try {
-          const token = await (window as any).Clerk?.session?.getToken?.();
-          if (token) {
+          if (authClient.isSignedIn()) {
+            const authHeaders = await authClient.getAuthHeaders();
             const exportedPub = await window.crypto.subtle.exportKey('spki', legacyPair.publicKey);
             const legacyPubB64 = arrayBufferToBase64(exportedPub);
             const res = await fetch(`${window.API_BASE_URL || ''}/api/keys/${encodeURIComponent(userId)}`, {
-              headers: { 'Authorization': `Bearer ${token}` },
+              credentials: authClient.getCredentialsMode(),
+              headers: authHeaders,
             }).catch(() => null);
             // If server already has this exact key OR has no key at all (404), adopt legacy for this user
             if (!res || res.status === 404 || (res.ok && (await res.json())?.publicKey === legacyPubB64)) {

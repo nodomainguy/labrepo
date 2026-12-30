@@ -24,19 +24,18 @@ function getCorsOrigins(): string[] {
   ];
 }
 
+const corsOrigins = getCorsOrigins();
 app.use(cors({
-  origin: getCorsOrigins(),
+  origin: corsOrigins,
   credentials: true,
 }));
 
-// Custom JSON parser to safely handle empty bodies
-app.use(express.json({ strict: false }));
-app.use((req, res, next) => {
-  if (req.body === '' || req.body === undefined) {
-    req.body = {};
-  }
-  next();
-});
+// Mount Google Drive OAuth routes synchronously before express.json() and provider auth handlers.
+import { authMiddleware } from './auth/middleware.js';
+import { getAuthProvider, getActiveAuthProviderName } from './auth/resolver.js';
+import { gdriveAuthRoutes } from './routes/gdrive-auth.js';
+
+app.use(gdriveAuthRoutes(authMiddleware));
 
 // Health check (no auth required)
 app.get('/health', async (req, res) => {
@@ -64,11 +63,10 @@ app.get('/health', async (req, res) => {
     status: (dbStatus === 'down' || storageStatus === 'down') ? 'degraded' : 'ok',
     timestamp: new Date().toISOString(),
     db: dbStatus,
-    storage: storageStatus
+    storage: storageStatus,
+    authProvider: getActiveAuthProviderName(),
   });
 });
-
-import { clerkAuthMiddleware } from './auth/clerk.js';
 
 import { createPublicRoutes } from './routes/public.js';
 import { userRoutes } from './routes/user.js';
@@ -80,7 +78,6 @@ import { createFileRoutes } from './routes/files.js';
 import { createDownloadRoutes } from './routes/download.js';
 import { createRecycleBinRoutes } from './routes/recycle-bin.js';
 import { createAdminRoutes } from './routes/admin.js';
-import { gdriveAuthRoutes } from './routes/gdrive-auth.js';
 import { friendRoutes } from './routes/friends.js';
 import { createShareRoutes } from './routes/shares.js';
 import { createMessageRoutes } from './routes/messages.js';
@@ -100,40 +97,56 @@ async function resolveStorage(userId: string): Promise<StorageAdapter> {
 }
 
 
-app.use(createPublicRoutes(fallbackStorage));
-
-// Apply auth middleware to all subsequent routes
-app.use(clerkAuthMiddleware);
-
-app.use(userRoutes);
-app.use(friendRoutes);
-app.use(searchRoutes);
-app.use(sessionRoutes);
-app.use(subjectRoutes);
-app.use(workRoutes);
-app.use(createFileRoutes(resolveStorage));
-app.use(createDownloadRoutes(resolveStorage));
-app.use(createRecycleBinRoutes(resolveStorage));
-app.use(createShareRoutes(resolveStorage));
-app.use(createMessageRoutes(resolveStorage));
-app.use(createAdminRoutes(resolveStorage, fallbackStorage));
-app.use(gdriveAuthRoutes());
-
-// Global Error Handler
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error('[Error Handled]', err.message);
-  const status = err.statusCode || err.status || 500;
-  res.status(status).json({
-    error: err.message || 'Internal Server Error',
-    code: status,
+function registerAppRoutes() {
+  // Custom JSON parser mounted AFTER provider auth handlers so raw streams stay intact for Better Auth
+  app.use(express.json({ strict: false }));
+  app.use((req, res, next) => {
+    if (req.body === '' || req.body === undefined) {
+      req.body = {};
+    }
+    next();
   });
-});
 
-import { initSocket } from './socket';
+  app.use(createPublicRoutes(fallbackStorage));
+
+  // Apply auth middleware to all subsequent routes
+  app.use(authMiddleware);
+
+  app.use(userRoutes);
+  app.use(friendRoutes);
+  app.use(searchRoutes);
+  app.use(sessionRoutes);
+  app.use(subjectRoutes);
+  app.use(workRoutes);
+  app.use(createFileRoutes(resolveStorage));
+  app.use(createDownloadRoutes(resolveStorage));
+  app.use(createRecycleBinRoutes(resolveStorage));
+  app.use(createShareRoutes(resolveStorage));
+  app.use(createMessageRoutes(resolveStorage));
+  app.use(createAdminRoutes(resolveStorage, fallbackStorage));
+
+  // Global Error Handler
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    console.error('[Error Handled]', err.message);
+    const status = err.statusCode || err.status || 500;
+    res.status(status).json({
+      error: err.message || 'Internal Server Error',
+      code: status,
+    });
+  });
+}
+
+import { initSocket } from './socket.js';
 
 async function start() {
   await initDatabase();
   console.log('[server] Database initialized');
+
+  const authProvider = await getAuthProvider();
+  await authProvider.mountRoutes?.(app);
+  console.log(`[server] Auth provider ready: ${authProvider.name}`);
+
+  registerAppRoutes();
 
   startCleanupJob(process.env.STORAGE_DRIVER || 'mock', fallbackStorage);
   
@@ -141,7 +154,7 @@ async function start() {
     console.log(`[server] LabRepo Express API running at http://${HOST}:${PORT}`);
   });
   
-  initSocket(server);
+  initSocket(server, corsOrigins);
 }
 
 start().catch((err) => {

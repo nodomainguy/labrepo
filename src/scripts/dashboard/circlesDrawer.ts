@@ -1,4 +1,5 @@
 import { api, showToast } from '../api';
+import { authClient } from '../../auth/client';
 import { arrayBufferToBase64, base64ToArrayBuffer, getOrGenerateKeyPair } from '../e2e';
 import { escapeHtml, getExt, getFileIconClass, type CirclesMessageRecord, type FriendItem } from './types';
 
@@ -85,7 +86,7 @@ export class CirclesDrawerController {
             id: res.message?.id,
             friendId: friend.friendId,
             friendName: friend.username,
-            senderId: (window as any).Clerk?.user?.id || 'me',
+            senderId: authClient.getUserId() || 'me',
             receiverId: friend.friendId,
             text: `Shared a file`,
             sharedFileId,
@@ -122,7 +123,7 @@ export class CirclesDrawerController {
           id: res.message?.id,
           friendId: friend.friendId,
           friendName: friend.username,
-          senderId: (window as any).Clerk?.user?.id || 'me',
+          senderId: authClient.getUserId() || 'me',
           receiverId: friend.friendId,
           text,
           createdAt: new Date().toISOString(),
@@ -141,7 +142,7 @@ export class CirclesDrawerController {
     // Real-time Socket events
     window.addEventListener('circles:new_message', async (e: any) => {
       const msg = e.detail;
-      const myId = (window as any).Clerk?.user?.id;
+      const myId = authClient.getUserId();
       if (!msg) return;
       const isFromMe = msg.senderId === myId;
       const friendId = isFromMe ? msg.receiverId : msg.senderId;
@@ -398,7 +399,7 @@ export class CirclesDrawerController {
         if (this.cachedMessages.some((m) => m.friendId === f.friendId)) continue;
         const { messages } = await api.getMessages(f.friendId);
         let unread = 0;
-        const myId = (window as any).Clerk?.user?.id;
+        const myId = authClient.getUserId();
         for (const msg of messages || []) {
           if (msg.receiverId === myId && !msg.isRead) unread++;
           const plain = await this.decryptFromFriend(f.friendId, msg.encryptedContent, msg.iv);
@@ -580,7 +581,7 @@ export class CirclesDrawerController {
       this.msgInput.focus();
     } catch (err: any) {
       if (this.activeFriend?.friendId !== friend.friendId) return;
-      const hasSession = Boolean((window as any).Clerk?.session);
+      const hasSession = authClient.isSignedIn();
       this.threadStatusEl.textContent = hasSession ? 'KEY PENDING' : 'SESSION PENDING';
       const detailText = !hasSession
         ? 'Waiting for your session to finish signing in...'

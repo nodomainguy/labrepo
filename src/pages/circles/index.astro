@@ -1,7 +1,9 @@
 ---
 import Layout from "../../Layouts/Layout.astro";
 
-const { userId } = Astro.locals.auth();
+import { getAuthSession } from "../../auth/guards";
+
+const { userId } = getAuthSession(Astro.locals);
 if (!userId) {
   return Astro.redirect("/");
 }
@@ -471,6 +473,9 @@ if (!userId) {
 </style>
 
 <script>
+  import { api } from '../../scripts/api';
+  import { authClient } from '../../auth/client';
+
   document.addEventListener('DOMContentLoaded', () => {
     let allFriends: any[] = [];
     const friendListEl = document.getElementById('friend-list');
@@ -516,24 +521,12 @@ if (!userId) {
 
     async function fetchFriends() {
       try {
-        if (!window.Clerk || !window.Clerk.session) {
-          // Wait for Clerk to initialize
-          setTimeout(fetchFriends, 200);
-          return;
-        }
-        
-        const token = await window.Clerk.session.getToken();
-        if (!token) return; // Not signed in
-        
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          allFriends = data.friendships;
-          renderFriends();
-        }
+        await authClient.waitForReady();
+        if (!authClient.isSignedIn()) return;
+
+        const data = await api.getFriends();
+        allFriends = data.friendships;
+        renderFriends();
       } catch (err) {
         console.error(err);
       }
@@ -634,26 +627,16 @@ if (!userId) {
     async function acceptRequest(id: string | undefined) {
       if (!id) return;
       try {
-        const token = await window.Clerk?.session?.getToken();
-        if (!token) return;
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends/${id}/accept`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) fetchFriends();
+        await api.acceptFriend(id);
+        fetchFriends();
       } catch (err) { console.error(err); }
     }
 
     async function deleteFriendship(id: string | undefined) {
       if (!id) return;
       try {
-        const token = await window.Clerk?.session?.getToken();
-        if (!token) return;
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends/${id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) fetchFriends();
+        await api.deleteFriend(id);
+        fetchFriends();
       } catch (err) { console.error(err); }
     }
 
@@ -665,17 +648,8 @@ if (!userId) {
       
       if (discoverBtn) discoverBtn.innerHTML = '...';
       try {
-        const token = await window.Clerk?.session?.getToken();
-        if (!token) return;
-
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends/discover?q=${encodeURIComponent(q)}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          renderDiscoverResults(data.users);
-        }
+        const data = await api.discoverUsers(q);
+        renderDiscoverResults(data.users);
       } catch(err) {
         console.error(err);
       } finally {
@@ -699,7 +673,7 @@ if (!userId) {
         } else if (u.friendshipStatus === 'pending') {
           actionHtml = `<span class="text-muted" style="font-size:0.8rem;">${u.isOutgoing ? 'Request Sent' : 'Request Received'}</span>`;
         } else {
-          actionHtml = `<button class="btn btn--sm btn--primary send-request-btn" data-clerk="${u.id}">Add</button>`;
+          actionHtml = `<button class="btn btn--sm btn--primary send-request-btn" data-user-id="${u.id}">Add</button>`;
         }
         
         return `
@@ -723,34 +697,21 @@ if (!userId) {
       
       document.querySelectorAll('.send-request-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
-          const clerkId = (e.currentTarget as HTMLButtonElement).dataset.clerk;
-          await sendRequest(clerkId);
+          const targetUserId = (e.currentTarget as HTMLButtonElement).dataset.userId;
+          await sendRequest(targetUserId);
         });
       });
     }
 
-    async function sendRequest(clerkId: string | undefined) {
-      if (!clerkId) return;
+    async function sendRequest(targetUserId: string | undefined) {
+      if (!targetUserId) return;
       try {
-        const token = await window.Clerk?.session?.getToken();
-        if (!token) return;
-        const res = await fetch(`${window.API_BASE_URL || ''}/api/friends/request`, {
-          method: 'POST',
-          headers: { 
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ clerkId })
-        });
-        
-        if (res.ok) {
-          searchUsers(); 
-          fetchFriends(); 
-        } else {
-          const err = await res.json();
-          alert(err.error || 'Failed to send request');
-        }
-      } catch (err) { console.error(err); }
+        await api.sendFriendRequest(targetUserId);
+        searchUsers();
+        fetchFriends();
+      } catch (err: any) {
+        alert(err?.message || 'Failed to send request');
+      }
     }
 
     discoverBtn?.addEventListener('click', () => searchUsers());
@@ -778,17 +739,12 @@ if (!userId) {
     bioForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const bio = bioInput.value.trim();
-      const token = await window.Clerk?.session?.getToken();
-      if (!token) return;
+      if (!authClient.isSignedIn()) return;
       
       const btn = document.getElementById('save-bio-btn');
       if (btn) btn.innerHTML = 'Saving...';
       
-      await fetch(`${window.API_BASE_URL || ''}/api/friends/bio`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bio })
-      });
+      await api.updateBio(bio);
       
       if (btn) btn.innerHTML = 'Saved!';
       setTimeout(() => { if (btn) btn.innerHTML = 'Save Bio'; }, 2000);
@@ -806,7 +762,7 @@ if (!userId) {
     window.addEventListener('circles:new_message', (e: any) => {
       const msg = e.detail;
       // Don't notify if we sent it
-      if (msg.senderId === window.Clerk?.user?.id) return;
+      if (msg.senderId === authClient.getUserId()) return;
       
       const toast = document.createElement('div');
       toast.style.position = 'fixed';

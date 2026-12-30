@@ -1,0 +1,428 @@
+---
+import { loadEnv } from 'vite';
+
+const env = loadEnv(import.meta.env.MODE, process.cwd(), '');
+const hasGoogle = Boolean(
+  (process.env.GOOGLE_AUTH_CLIENT_ID || env.GOOGLE_AUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
+    (process.env.GOOGLE_AUTH_CLIENT_SECRET || env.GOOGLE_AUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
+);
+const hasGithub = Boolean(
+  (process.env.GITHUB_CLIENT_ID || env.GITHUB_CLIENT_ID) &&
+    (process.env.GITHUB_CLIENT_SECRET || env.GITHUB_CLIENT_SECRET)
+);
+---
+
+<div
+  id="ba-auth-modal"
+  class="ba-modal-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="ba-auth-title"
+  hidden
+>
+  <div class="ba-modal-card">
+    <button type="button" class="ba-modal-close" id="ba-auth-close" aria-label="Close authentication modal">
+      ×
+    </button>
+
+    <div class="ba-modal-header">
+      <div class="ba-modal-kicker">LABREPO / IDENTITY</div>
+      <h2 id="ba-auth-title" class="ba-modal-title">Sign in to labrepo</h2>
+      <p id="ba-auth-sub" class="ba-modal-sub">Access your workspace and encrypted Peers.</p>
+    </div>
+
+    <div class="ba-tabs" role="tablist">
+      <button type="button" class="ba-tab is-active" data-ba-tab="sign-in" role="tab">Sign In</button>
+      <button type="button" class="ba-tab" data-ba-tab="sign-up" role="tab">Create Account</button>
+    </div>
+
+    <div id="ba-auth-error" class="ba-error" role="alert" hidden></div>
+
+    <form id="ba-auth-form" class="ba-form" novalidate>
+      <div id="ba-name-field" class="ba-field" hidden>
+        <label for="ba-name-input">Full name</label>
+        <input id="ba-name-input" name="name" type="text" autocomplete="name" placeholder="Ada Lovelace" />
+      </div>
+
+      <div class="ba-field">
+        <label for="ba-email-input">Email address</label>
+        <input id="ba-email-input" name="email" type="email" autocomplete="email" required placeholder="you@university.edu" />
+      </div>
+
+      <div class="ba-field">
+        <label for="ba-password-input">Password</label>
+        <input id="ba-password-input" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" minlength="8" />
+      </div>
+
+      <button type="submit" id="ba-submit-btn" class="ba-submit">
+        Sign In
+      </button>
+    </form>
+
+    {(hasGoogle || hasGithub) && (
+      <div class="ba-oauth-section">
+        <div class="ba-oauth-divider"><span>OR CONTINUE WITH</span></div>
+        <div class="ba-oauth-grid">
+          {hasGoogle && (
+            <button type="button" class="ba-oauth-btn" data-ba-social="google">
+              Continue with Google
+            </button>
+          )}
+          {hasGithub && (
+            <button type="button" class="ba-oauth-btn" data-ba-social="github">
+              Continue with GitHub
+            </button>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+
+<style>
+  .ba-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(9, 9, 11, 0.52);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .ba-modal-overlay[hidden] {
+    display: none;
+  }
+  .ba-modal-card {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    color: #09090b;
+    border: 1px solid #09090b;
+    padding: 28px 26px 24px;
+    box-shadow: 0 24px 60px rgba(9, 9, 11, 0.2);
+    font-family: Inter, system-ui, sans-serif;
+  }
+  :global(.lp-dark) .ba-modal-card {
+    background: #111113;
+    color: #fafafa;
+    border-color: #27272a;
+  }
+  .ba-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .ba-modal-close:hover {
+    border-color: #e4e4e7;
+    background: #f4f4f5;
+    color: #09090b;
+  }
+  .ba-modal-kicker {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #dc2626;
+  }
+  .ba-modal-title {
+    margin: 6px 0 4px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .ba-modal-sub {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: #52525b;
+  }
+  :global(.lp-dark) .ba-modal-sub {
+    color: #a1a1aa;
+  }
+  .ba-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #e4e4e7;
+    margin-bottom: 16px;
+  }
+  :global(.lp-dark) .ba-tabs {
+    border-color: #27272a;
+  }
+  .ba-tab {
+    padding: 9px 10px;
+    border: none;
+    background: transparent;
+    color: #52525b;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ba-tab.is-active {
+    background: #09090b;
+    color: #fafafa;
+  }
+  :global(.lp-dark) .ba-tab.is-active {
+    background: #fafafa;
+    color: #09090b;
+  }
+  .ba-error {
+    margin-bottom: 12px;
+    padding: 9px 11px;
+    border: 1px solid #dc2626;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 12.5px;
+  }
+  .ba-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ba-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ba-field label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #52525b;
+  }
+  :global(.lp-dark) .ba-field label {
+    color: #a1a1aa;
+  }
+  .ba-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d4d4d8;
+    background: #ffffff;
+    color: #09090b;
+    font-size: 14px;
+    border-radius: 0;
+    outline: none;
+  }
+  :global(.lp-dark) .ba-field input {
+    background: #18181b;
+    border-color: #3f3f46;
+    color: #fafafa;
+  }
+  .ba-field input:focus {
+    border-color: #09090b;
+  }
+  :global(.lp-dark) .ba-field input:focus {
+    border-color: #fafafa;
+  }
+  .ba-submit {
+    margin-top: 4px;
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .ba-submit:hover:not(:disabled) {
+    background: #b91c1c;
+    border-color: #b91c1c;
+  }
+  .ba-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .ba-oauth-section {
+    margin-top: 16px;
+  }
+  .ba-oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    color: #71717a;
+  }
+  .ba-oauth-divider::before,
+  .ba-oauth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e4e4e7;
+  }
+  .ba-oauth-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ba-oauth-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d4d4d8;
+    background: #fafafa;
+    color: #09090b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ba-oauth-btn:hover {
+    border-color: #09090b;
+  }
+</style>
+
+<script>
+  import { baClient } from '../client';
+
+  const modal = document.getElementById('ba-auth-modal') as HTMLElement | null;
+  const closeBtn = document.getElementById('ba-auth-close');
+  const titleEl = document.getElementById('ba-auth-title');
+  const subEl = document.getElementById('ba-auth-sub');
+  const form = document.getElementById('ba-auth-form') as HTMLFormElement | null;
+  const nameField = document.getElementById('ba-name-field');
+  const nameInput = document.getElementById('ba-name-input') as HTMLInputElement | null;
+  const emailInput = document.getElementById('ba-email-input') as HTMLInputElement | null;
+  const passwordInput = document.getElementById('ba-password-input') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('ba-submit-btn') as HTMLButtonElement | null;
+  const errorEl = document.getElementById('ba-auth-error');
+
+  let mode: 'sign-in' | 'sign-up' = 'sign-in';
+  let redirectTo = '/dashboard';
+
+  function showError(msg: string) {
+    if (!errorEl) return;
+    errorEl.textContent = msg;
+    errorEl.hidden = false;
+  }
+
+  function clearError() {
+    if (!errorEl) return;
+    errorEl.textContent = '';
+    errorEl.hidden = true;
+  }
+
+  function setMode(next: 'sign-in' | 'sign-up') {
+    mode = next;
+    clearError();
+    document.querySelectorAll('.ba-tab').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-ba-tab') === next);
+    });
+    if (next === 'sign-up') {
+      if (titleEl) titleEl.textContent = 'Create your account';
+      if (subEl) subEl.textContent = 'Start organizing labs and connect your Google Drive.';
+      if (nameField) nameField.hidden = false;
+      if (passwordInput) passwordInput.autocomplete = 'new-password';
+      if (submitBtn) submitBtn.textContent = 'Create Account';
+    } else {
+      if (titleEl) titleEl.textContent = 'Sign in to labrepo';
+      if (subEl) subEl.textContent = 'Access your workspace and encrypted Peers.';
+      if (nameField) nameField.hidden = true;
+      if (passwordInput) passwordInput.autocomplete = 'current-password';
+      if (submitBtn) submitBtn.textContent = 'Sign In';
+    }
+  }
+
+  function openModal(nextMode: 'sign-in' | 'sign-up' = 'sign-in', target = '/dashboard') {
+    if (!modal) return;
+    redirectTo = target || '/dashboard';
+    setMode(nextMode);
+    modal.hidden = false;
+    setTimeout(() => (nextMode === 'sign-up' ? nameInput : emailInput)?.focus(), 30);
+  }
+
+  function closeModal() {
+    if (!modal) return;
+    modal.hidden = true;
+    clearError();
+  }
+
+  (window as any).__labrepo_open_auth_modal = openModal;
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as HTMLElement | null)?.closest('[data-ba-trigger]') as HTMLElement | null;
+    if (trigger) {
+      e.preventDefault();
+      const action = trigger.getAttribute('data-ba-trigger') === 'sign-up' ? 'sign-up' : 'sign-in';
+      const target = trigger.getAttribute('data-redirect') || '/dashboard';
+      openModal(action, target);
+    }
+  });
+
+  document.querySelectorAll('.ba-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setMode(btn.getAttribute('data-ba-tab') === 'sign-up' ? 'sign-up' : 'sign-in');
+    });
+  });
+
+  closeBtn?.addEventListener('click', closeModal);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
+  });
+
+  document.querySelectorAll('[data-ba-social]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const provider = btn.getAttribute('data-ba-social') as 'google' | 'github';
+      try {
+        await baClient.signIn.social({ provider, callbackURL: redirectTo });
+      } catch (err: any) {
+        showError(err?.message || `Failed to start ${provider} sign-in.`);
+      }
+    });
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const email = emailInput?.value.trim() || '';
+    const password = passwordInput?.value || '';
+    const name = nameInput?.value.trim() || email.split('@')[0] || 'Student';
+
+    if (!email || !password) {
+      showError('Please enter your email and password.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = mode === 'sign-up' ? 'Creating account...' : 'Signing in...';
+    }
+
+    try {
+      const result =
+        mode === 'sign-up'
+          ? await baClient.signUp.email({ name, email, password, callbackURL: redirectTo })
+          : await baClient.signIn.email({ email, password, callbackURL: redirectTo });
+
+      if ((result as any)?.error) {
+        showError((result as any).error.message || 'Authentication failed.');
+        return;
+      }
+
+      window.location.href = redirectTo;
+    } catch (err: any) {
+      showError(err?.message || 'Unable to authenticate right now.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === 'sign-up' ? 'Create Account' : 'Sign In';
+      }
+    }
+  });
+</script>

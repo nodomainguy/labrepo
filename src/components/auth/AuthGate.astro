@@ -1,0 +1,14 @@
+---
+import { getAuthSession } from '../../auth/guards';
+
+interface Props {
+  when: 'signed-in' | 'signed-out';
+}
+
+const { when } = Astro.props;
+const session = getAuthSession(Astro.locals);
+const isSignedIn = Boolean(session.userId);
+const shouldRender = when === 'signed-in' ? isSignedIn : !isSignedIn;
+---
+
+{shouldRender && <slot />}

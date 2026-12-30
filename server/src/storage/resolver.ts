@@ -30,7 +30,7 @@ export async function getGDriveAdapterForUser(
   const [user] = await db
     .select({ refreshToken: users.gdriveRefreshToken })
     .from(users)
-    .where(eq(users.clerkId, userId))
+    .where(eq(users.authId, userId))
     .limit(1);
 
   if (!user?.refreshToken) return null;

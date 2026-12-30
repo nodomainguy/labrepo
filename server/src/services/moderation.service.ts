@@ -87,7 +87,7 @@ async function createAbuseFlag(
         suspensionReason: autoReason,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(users.clerkId, userId));
+      .where(eq(users.authId, userId));
   }
 
   await writeAuditLog({
