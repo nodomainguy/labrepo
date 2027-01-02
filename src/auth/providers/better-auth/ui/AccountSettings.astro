@@ -6,29 +6,72 @@ const user = session.user;
 const currentDisplayName = user?.displayName || '';
 const currentUsername = user?.displayUsername || user?.username || '';
 const currentEmail = user?.email || '';
+const currentAvatarUrl = user?.avatarUrl || '';
+const currentInitial = (currentDisplayName || currentUsername || currentEmail || 'U').charAt(0).toUpperCase();
 const emailVerified = Boolean(user?.emailVerified);
 ---
 
-<div class="acct-page container container--narrow page-content" id="ba-account-settings">
-  <div class="acct-header">
-    <div class="acct-kicker">LABREPO / ACCOUNT</div>
-    <h1 class="text-display-lg">Account Settings</h1>
-    <p class="text-lead text-muted">
-      Manage your username, login email, password, and connected OAuth accounts.
-    </p>
-  </div>
-
+<div class="acct-page" id="ba-account-settings">
   <div id="acct-flash" class="acct-banner" role="status" hidden></div>
 
-  <div id="acct-username-prompt" class="acct-banner acct-banner--info" hidden={Boolean(currentUsername)}>
-    <i class="bi bi-at" aria-hidden="true"></i>
-    <div>
-      <strong>Claim your username</strong>
-      <p>Pick a unique handle below to enable username sign-in and make it easier for peers to find you.</p>
+  <div class="acct-stack" data-settings-panel="profile">
+    <div id="acct-username-prompt" class="acct-banner acct-banner--info" hidden={Boolean(currentUsername)}>
+      <i class="bi bi-at" aria-hidden="true"></i>
+      <div>
+        <strong>Claim your username</strong>
+        <p>Pick a unique handle below to enable username sign-in and make it easier for peers to find you.</p>
+      </div>
     </div>
-  </div>
 
-  <div class="acct-stack">
+    <!-- 0. Profile Picture (DP) -->
+    <section class="acct-card" aria-labelledby="acct-avatar-title">
+      <div class="acct-card__head">
+        <div>
+          <h2 id="acct-avatar-title" class="acct-card__title">Profile Picture</h2>
+          <p class="acct-card__sub">
+            Uploaded images are automatically center-cropped to 256×256 WebP and stripped of EXIF metadata.
+          </p>
+        </div>
+      </div>
+
+      <div class="acct-avatar-row">
+        <div class="acct-avatar-preview" id="acct-avatar-preview" aria-label="Current profile picture">
+          {currentAvatarUrl ? (
+            <img src={currentAvatarUrl} alt="Profile picture" class="acct-avatar-img" id="acct-avatar-img" />
+          ) : (
+            <span class="acct-avatar-fallback" id="acct-avatar-fallback">{currentInitial}</span>
+          )}
+        </div>
+
+        <div class="acct-avatar-controls">
+          <div class="acct-avatar-btns">
+            <input
+              type="file"
+              id="acct-avatar-input"
+              class="sr-only"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+            />
+            <label for="acct-avatar-input" class="btn btn--primary btn--sm" id="acct-avatar-upload-label" style="cursor: pointer;">
+              <i class="bi bi-upload" aria-hidden="true"></i>
+              <span id="acct-avatar-upload-text">{currentAvatarUrl ? 'Change photo' : 'Upload photo'}</span>
+            </label>
+            <button
+              type="button"
+              class="btn btn--secondary-pill btn--sm"
+              id="acct-avatar-remove-btn"
+              hidden={!currentAvatarUrl}
+            >
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+              <span>Remove</span>
+            </button>
+          </div>
+          <p class="acct-hint" id="acct-avatar-status">
+            JPEG, PNG, WebP, GIF, or AVIF · Max 5 MB
+          </p>
+        </div>
+      </div>
+    </section>
+
     <!-- 1. Profile & Username -->
     <section class="acct-card" aria-labelledby="acct-profile-title">
       <div class="acct-card__head">
@@ -83,7 +126,9 @@ const emailVerified = Boolean(user?.emailVerified);
         </div>
       </form>
     </section>
+  </div>
 
+  <div class="acct-stack" data-settings-panel="security" hidden>
     <!-- 2. Email Address -->
     <section class="acct-card" aria-labelledby="acct-email-title">
       <div class="acct-card__head">
@@ -538,6 +583,48 @@ const emailVerified = Boolean(user?.emailVerified);
     font-size: 20px;
     color: var(--color-ink);
   }
+  .acct-avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .acct-avatar-preview {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    border: 1px solid var(--color-divider);
+    background: var(--color-surface-tile);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  .acct-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .acct-avatar-fallback {
+    font-family: var(--font-mono);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+  .acct-avatar-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+  .acct-avatar-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
   .acct-oauth-name {
     font-size: 0.92rem;
     font-weight: 700;
@@ -552,6 +639,7 @@ const emailVerified = Boolean(user?.emailVerified);
 
 <script>
   import authAdapter, { baClient, fetchBetterAuthProviders, setLocalPassword } from '../client';
+  import { api, formatSize } from '../../../../scripts/api';
   import {
     createUsernameAvailabilityChecker,
     mapUsernameErrorCode,
@@ -566,6 +654,13 @@ const emailVerified = Boolean(user?.emailVerified);
 
   document.addEventListener('DOMContentLoaded', async () => {
     const flashEl = document.getElementById('acct-flash');
+    const avatarPreview = document.getElementById('acct-avatar-preview');
+    const avatarInput = document.getElementById('acct-avatar-input') as HTMLInputElement | null;
+    const avatarUploadText = document.getElementById('acct-avatar-upload-text');
+    const avatarRemoveBtn = document.getElementById('acct-avatar-remove-btn') as HTMLButtonElement | null;
+    const avatarStatus = document.getElementById('acct-avatar-status');
+    const avatarUploadLabel = document.getElementById('acct-avatar-upload-label');
+
     const promptEl = document.getElementById('acct-username-prompt');
     const currentHandleEl = document.getElementById('acct-current-handle');
     const profileForm = document.getElementById('acct-profile-form') as HTMLFormElement | null;
@@ -633,8 +728,84 @@ const emailVerified = Boolean(user?.emailVerified);
     let providerMeta = await fetchBetterAuthProviders();
     let linkedAccounts: Array<{ id?: string; providerId: string; accountId?: string }> = [];
 
+    function syncAvatarUI(avatarUrl?: string | null) {
+      if (!avatarPreview) return;
+      const fallbackChar = (currentUser?.displayName || currentUser?.displayUsername || currentUser?.username || currentUser?.email || 'U')
+        .charAt(0)
+        .toUpperCase();
+      if (avatarUrl) {
+        avatarPreview.innerHTML = `<img src="${avatarUrl.replace(/"/g, '&quot;')}" alt="Profile picture" class="acct-avatar-img" id="acct-avatar-img" />`;
+        if (avatarUploadText) avatarUploadText.textContent = 'Change photo';
+        if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
+      } else {
+        avatarPreview.innerHTML = `<span class="acct-avatar-fallback" id="acct-avatar-fallback">${fallbackChar}</span>`;
+        if (avatarUploadText) avatarUploadText.textContent = 'Upload photo';
+        if (avatarRemoveBtn) avatarRemoveBtn.hidden = true;
+      }
+    }
+
+    avatarInput?.addEventListener('change', async () => {
+      const file = avatarInput.files?.[0];
+      avatarInput.value = '';
+      if (!file) return;
+
+      const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+      if (!allowed.has(file.type)) {
+        toast('Please select a JPEG, PNG, WebP, GIF, or AVIF image.', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast('Profile picture must be 5 MB or smaller.', 'error');
+        return;
+      }
+
+      if (avatarUploadText) avatarUploadText.textContent = 'Optimizing...';
+      if (avatarUploadLabel) avatarUploadLabel.style.pointerEvents = 'none';
+      if (avatarRemoveBtn) avatarRemoveBtn.disabled = true;
+
+      try {
+        const res = await api.uploadAvatar(file);
+        currentUser = await authAdapter.refreshSession();
+        syncAvatarUI(res.avatarUrl);
+        window.dispatchEvent(
+          new CustomEvent('labrepo:avatar-updated', { detail: { avatarUrl: res.avatarUrl } })
+        );
+        if (avatarStatus && typeof res.originalBytes === 'number' && typeof res.compressedBytes === 'number') {
+          avatarStatus.textContent = `Saved as 256×256 WebP (${formatSize(res.originalBytes)} → ${formatSize(res.compressedBytes)})`;
+        }
+        toast('Profile picture updated.', 'success');
+      } catch (err: any) {
+        toast(err?.message || 'Failed to upload profile picture.', 'error');
+        syncAvatarUI(currentUser?.avatarUrl);
+      } finally {
+        if (avatarUploadLabel) avatarUploadLabel.style.pointerEvents = '';
+        if (avatarRemoveBtn) avatarRemoveBtn.disabled = false;
+      }
+    });
+
+    avatarRemoveBtn?.addEventListener('click', async () => {
+      avatarRemoveBtn.disabled = true;
+      try {
+        await api.deleteAvatar();
+        currentUser = await authAdapter.refreshSession();
+        syncAvatarUI(null);
+        window.dispatchEvent(
+          new CustomEvent('labrepo:avatar-updated', { detail: { avatarUrl: null } })
+        );
+        if (avatarStatus) {
+          avatarStatus.textContent = 'JPEG, PNG, WebP, GIF, or AVIF · Max 5 MB';
+        }
+        toast('Profile picture removed.', 'success');
+      } catch (err: any) {
+        toast(err?.message || 'Failed to remove profile picture.', 'error');
+      } finally {
+        avatarRemoveBtn.disabled = false;
+      }
+    });
+
     function syncProfileUI() {
       if (!currentUser) return;
+      syncAvatarUI(currentUser.avatarUrl);
       savedName = currentUser.displayName || '';
       savedUsername = currentUser.displayUsername || currentUser.username || '';
       if (nameInput) nameInput.value = savedName;

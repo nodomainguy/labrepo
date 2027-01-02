@@ -1,0 +1,563 @@
+---
+import { loadEnv } from 'vite';
+
+interface Props {
+  mode: 'sign-in' | 'sign-up';
+  redirectTo?: string;
+  initialError?: string | null;
+}
+
+const { mode, redirectTo = '/dashboard', initialError = null } = Astro.props;
+const isSignUp = mode === 'sign-up';
+
+const env = loadEnv(import.meta.env.MODE, process.cwd(), '');
+
+function readFlag(key: string): boolean {
+  const val = (process.env[key] || env[key] || '').trim().toLowerCase();
+  if (val === 'false' || val === '0' || val === 'off' || val === 'no') return false;
+  return true;
+}
+
+const hasGoogle =
+  readFlag('GOOGLE_AUTH_ENABLED') &&
+  Boolean(
+    (process.env.GOOGLE_AUTH_CLIENT_ID || env.GOOGLE_AUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
+      (process.env.GOOGLE_AUTH_CLIENT_SECRET || env.GOOGLE_AUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
+  );
+const hasGithub =
+  readFlag('GITHUB_AUTH_ENABLED') &&
+  Boolean(
+    (process.env.GITHUB_CLIENT_ID || env.GITHUB_CLIENT_ID || process.env.GITHUB_AUTH_CLIENT_ID || env.GITHUB_AUTH_CLIENT_ID) &&
+      (process.env.GITHUB_CLIENT_SECRET || env.GITHUB_CLIENT_SECRET || process.env.GITHUB_AUTH_CLIENT_SECRET || env.GITHUB_AUTH_CLIENT_SECRET)
+  );
+const hasAnyOAuth = hasGoogle || hasGithub;
+const crossLinkHref = isSignUp
+  ? `/login${redirectTo !== '/dashboard' ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`
+  : `/signup${redirectTo !== '/dashboard' ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
+---
+
+<section class="auth-page-wrap">
+  <div class="auth-card" id="ba-auth-page-card" data-mode={mode} data-redirect={redirectTo}>
+    <div class="auth-card__brand">
+      <a href="/" class="lp-wordmark auth-card__wordmark">labrepo</a>
+      <span class="auth-card__kicker">{isSignUp ? 'CREATE ACCOUNT' : 'SIGN IN'}</span>
+    </div>
+
+    <div class="auth-card__head">
+      <h1 class="auth-card__title">
+        {isSignUp ? 'Create your account' : 'Welcome back'}
+      </h1>
+      <p class="auth-card__sub">
+        {isSignUp
+          ? 'Set up your workspace, Google Drive BYOS, and encrypted Peers.'
+          : 'Sign in with your email, username, or a connected OAuth provider.'}
+      </p>
+    </div>
+
+    <div id="ba-page-error" class="auth-error" role="alert" hidden={!initialError}>
+      {initialError ? `Authentication could not be completed (${initialError}). Please try again.` : ''}
+    </div>
+
+    {hasAnyOAuth && (
+      <div class="auth-oauth-block" id="ba-page-oauth">
+        <div class="auth-oauth-stack">
+          {hasGoogle && (
+            <button type="button" class="auth-oauth-btn" data-page-social="google">
+              <i class="bi bi-google" aria-hidden="true"></i>
+              <span>Continue with Google</span>
+            </button>
+          )}
+          {hasGithub && (
+            <button type="button" class="auth-oauth-btn" data-page-social="github">
+              <i class="bi bi-github" aria-hidden="true"></i>
+              <span>Continue with GitHub</span>
+            </button>
+          )}
+        </div>
+        <div class="auth-divider"><span>OR {isSignUp ? 'SIGN UP' : 'SIGN IN'} WITH EMAIL</span></div>
+      </div>
+    )}
+
+    <form id="ba-page-form" class="auth-form" novalidate>
+      {isSignUp && (
+        <>
+          <div class="auth-field">
+            <label for="bp-name">Full name</label>
+            <input id="bp-name" name="name" type="text" autocomplete="name" placeholder="Ada Lovelace" />
+          </div>
+
+          <div class="auth-field">
+            <label for="bp-username">Username</label>
+            <div class="auth-prefix-wrap">
+              <span class="auth-prefix" aria-hidden="true">@</span>
+              <input
+                id="bp-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                minlength="3"
+                maxlength="24"
+                required
+                placeholder="ada_lovelace"
+              />
+            </div>
+            <div id="bp-username-status" class="auth-status" data-state="idle" aria-live="polite">
+              3–24 chars: letters, numbers, dots, or underscores.
+            </div>
+          </div>
+        </>
+      )}
+
+      <div class="auth-field">
+        <label for="bp-identifier">{isSignUp ? 'Email address' : 'Email or username'}</label>
+        <input
+          id="bp-identifier"
+          name="identifier"
+          type={isSignUp ? 'email' : 'text'}
+          autocomplete={isSignUp ? 'email' : 'username'}
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          placeholder={isSignUp ? 'you@university.edu' : 'you@university.edu or ada_lovelace'}
+        />
+      </div>
+
+      <div class="auth-field">
+        <label for="bp-password">Password</label>
+        <input
+          id="bp-password"
+          name="password"
+          type="password"
+          autocomplete={isSignUp ? 'new-password' : 'current-password'}
+          required
+          minlength="8"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <button type="submit" id="bp-submit" class="auth-submit">
+        {isSignUp ? 'Create Account' : 'Sign In'}
+      </button>
+    </form>
+
+    <div class="auth-card__footer">
+      {isSignUp ? (
+        <>
+          <span>Already have an account?</span>
+          <a href={crossLinkHref} class="auth-link">Sign in</a>
+        </>
+      ) : (
+        <>
+          <span>New to labrepo?</span>
+          <a href={crossLinkHref} class="auth-link">Create an account</a>
+        </>
+      )}
+    </div>
+
+    <p class="auth-legal">
+      By continuing, you agree to our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .auth-page-wrap {
+    min-height: calc(100dvh - 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px 64px;
+    background: var(--color-canvas);
+  }
+  .auth-card {
+    width: min(100%, 440px);
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+    border-top: 2px solid var(--color-primary);
+    padding: 32px 28px 28px;
+  }
+  .auth-card__brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--color-divider);
+  }
+  .auth-card__wordmark {
+    font-size: 1.25rem;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .auth-card__kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-primary);
+  }
+  .auth-card__head {
+    margin-bottom: 22px;
+  }
+  .auth-card__title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+    margin-bottom: 6px;
+  }
+  .auth-card__sub {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+  .auth-error {
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--color-danger);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .auth-oauth-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .auth-oauth-btn {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 14px;
+    border: 1px solid var(--color-divider);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+  }
+  .auth-oauth-btn:hover:not(:disabled) {
+    border-color: var(--color-ink);
+    background: var(--color-surface-tile);
+  }
+  .auth-oauth-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+  .auth-divider::before,
+  .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-divider);
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .auth-field label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-ink-muted);
+  }
+  .auth-field input {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-divider);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.92rem;
+    outline: none;
+  }
+  .auth-field input:focus {
+    border-color: var(--color-ink);
+    background: var(--color-surface);
+  }
+  .auth-prefix-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--color-divider);
+    background: var(--color-canvas);
+  }
+  .auth-prefix-wrap:focus-within {
+    border-color: var(--color-ink);
+    background: var(--color-surface);
+  }
+  .auth-prefix {
+    padding: 0 0 0 12px;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    user-select: none;
+  }
+  .auth-prefix-wrap input {
+    border: none;
+    background: transparent;
+    padding-left: 4px;
+  }
+  .auth-prefix-wrap input:focus {
+    outline: none;
+    border: none;
+  }
+  .auth-status {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--color-muted);
+  }
+  .auth-status[data-state='available'] { color: var(--color-success); }
+  .auth-status[data-state='taken'],
+  .auth-status[data-state='invalid'],
+  .auth-status[data-state='error'] { color: var(--color-danger); }
+  .auth-submit {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    border: 1px solid var(--color-primary);
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+  .auth-submit:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+  .auth-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .auth-card__footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-divider);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--color-ink-muted);
+  }
+  .auth-link {
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .auth-legal {
+    margin-top: 14px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+    text-align: center;
+  }
+  .auth-legal a {
+    color: var(--color-ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  @media (max-width: 480px) {
+    .auth-page-wrap {
+      padding: 20px 12px 48px;
+      align-items: flex-start;
+    }
+    .auth-card {
+      padding: 24px 18px 22px;
+    }
+  }
+</style>
+
+<script>
+  import { baClient } from '../client';
+  import {
+    createUsernameAvailabilityChecker,
+    mapUsernameErrorCode,
+    normalizeUsername,
+  } from './usernameCheck';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const card = document.getElementById('ba-auth-page-card');
+    if (!card) return;
+
+    const mode = card.dataset.mode === 'sign-up' ? 'sign-up' : 'sign-in';
+    const redirectTo = card.dataset.redirect || '/dashboard';
+    const form = document.getElementById('ba-page-form') as HTMLFormElement | null;
+    const errorEl = document.getElementById('ba-page-error');
+    const nameInput = document.getElementById('bp-name') as HTMLInputElement | null;
+    const usernameInput = document.getElementById('bp-username') as HTMLInputElement | null;
+    const usernameStatusEl = document.getElementById('bp-username-status');
+    const idInput = document.getElementById('bp-identifier') as HTMLInputElement | null;
+    const passwordInput = document.getElementById('bp-password') as HTMLInputElement | null;
+    const submitBtn = document.getElementById('bp-submit') as HTMLButtonElement | null;
+
+    function showError(msg: string) {
+      if (!errorEl) return;
+      errorEl.textContent = msg;
+      errorEl.hidden = false;
+    }
+
+    function clearError() {
+      if (!errorEl) return;
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+
+    const checker = createUsernameAvailabilityChecker({
+      onStateChange: (res) => {
+        if (usernameStatusEl) {
+          usernameStatusEl.dataset.state = res.state;
+          usernameStatusEl.textContent =
+            res.message || '3–24 chars: letters, numbers, dots, or underscores.';
+        }
+      },
+    });
+
+    usernameInput?.addEventListener('input', () => {
+      if (mode === 'sign-up') checker.schedule(usernameInput.value);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-page-social]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const provider = btn.dataset.pageSocial as 'google' | 'github';
+        btn.disabled = true;
+        clearError();
+        try {
+          const res = await baClient.signIn.social({
+            provider,
+            callbackURL: redirectTo,
+            errorCallbackURL: `/login?error=${encodeURIComponent(`${provider}_auth_failed`)}&redirect=${encodeURIComponent(redirectTo)}`,
+          });
+          if ((res as any)?.error) {
+            showError((res as any).error.message || `Failed to start ${provider} sign-in.`);
+            btn.disabled = false;
+          }
+        } catch (err: any) {
+          showError(err?.message || `Failed to start ${provider} sign-in.`);
+          btn.disabled = false;
+        }
+      });
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const identifier = idInput?.value.trim() || '';
+      const password = passwordInput?.value || '';
+
+      if (!identifier || !password) {
+        showError(
+          mode === 'sign-up'
+            ? 'Please enter your email and password.'
+            : 'Please enter your email or username and password.'
+        );
+        return;
+      }
+
+      if (mode === 'sign-up') {
+        const rawUsername = usernameInput?.value.trim() || '';
+        if (!rawUsername) {
+          showError('Please choose a username.');
+          usernameInput?.focus();
+          return;
+        }
+        const check = await checker.checkNow(rawUsername);
+        if (check.state !== 'available') {
+          showError(check.message || 'Please choose an available username.');
+          usernameInput?.focus();
+          return;
+        }
+
+        const name = nameInput?.value.trim() || check.normalized;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Creating account...';
+        }
+        try {
+          const res = await baClient.signUp.email({
+            name,
+            username: check.normalized,
+            displayUsername: rawUsername,
+            email: identifier,
+            password,
+            callbackURL: redirectTo,
+          });
+          if ((res as any)?.error) {
+            const err = (res as any).error;
+            if (err?.code?.includes('USERNAME')) {
+              showError(mapUsernameErrorCode(err));
+              void checker.checkNow(rawUsername);
+            } else {
+              showError(err.message || 'Could not create account.');
+            }
+            return;
+          }
+          window.location.href = redirectTo;
+        } catch (err: any) {
+          showError(err?.message || 'Unable to create account right now.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Create Account';
+          }
+        }
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+      }
+      try {
+        const isEmail = identifier.includes('@');
+        const res = isEmail
+          ? await baClient.signIn.email({ email: identifier, password, callbackURL: redirectTo })
+          : await baClient.signIn.username({
+              username: normalizeUsername(identifier),
+              password,
+              callbackURL: redirectTo,
+            });
+        if ((res as any)?.error) {
+          showError((res as any).error.message || 'Invalid credentials.');
+          return;
+        }
+        window.location.href = redirectTo;
+      } catch (err: any) {
+        showError(err?.message || 'Unable to sign in right now.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In';
+        }
+      }
+    });
+  });
+</script>

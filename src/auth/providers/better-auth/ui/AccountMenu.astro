@@ -41,8 +41,8 @@ const initial = displayName.charAt(0).toUpperCase();
       <span>Peers</span>
     </a>
     <a href="/account" class="ba-account__item" role="menuitem">
-      <i class="bi bi-person-gear"></i>
-      <span>Account Settings</span>
+      <i class="bi bi-gear"></i>
+      <span>Settings</span>
     </a>
     {session.isAdmin && (
       <a href="/admin" class="ba-account__item" role="menuitem">
@@ -203,6 +203,34 @@ const initial = displayName.charAt(0).toUpperCase();
       if (e.key === 'Escape') close();
     });
 
+    function applyAvatar(avatarUrl: string | null | undefined, display: string) {
+      const existingImg = toggle!.querySelector('.ba-account__avatar') as HTMLImageElement | null;
+      const existingInit = toggle!.querySelector('.ba-account__initial') as HTMLElement | null;
+      if (avatarUrl) {
+        if (existingImg) {
+          existingImg.src = avatarUrl;
+          existingImg.alt = display;
+        } else {
+          existingInit?.remove();
+          const img = document.createElement('img');
+          img.src = avatarUrl;
+          img.alt = display;
+          img.className = 'ba-account__avatar';
+          toggle!.appendChild(img);
+        }
+      } else {
+        existingImg?.remove();
+        if (existingInit) {
+          existingInit.textContent = display.charAt(0).toUpperCase();
+        } else {
+          const span = document.createElement('span');
+          span.className = 'ba-account__initial';
+          span.textContent = display.charAt(0).toUpperCase();
+          toggle!.appendChild(span);
+        }
+      }
+    }
+
     authClient.onAuthChange((user) => {
       if (!user) return;
       const display = user.displayName || user.displayUsername || user.username || user.email || 'Account';
@@ -220,8 +248,13 @@ const initial = displayName.charAt(0).toUpperCase();
           nameEl.insertAdjacentElement('afterend', div);
         }
       }
-      const initialEl = toggle.querySelector('.ba-account__initial');
-      if (initialEl) initialEl.textContent = display.charAt(0).toUpperCase();
+      applyAvatar(user.avatarUrl, display);
+    });
+
+    window.addEventListener('labrepo:avatar-updated', (e: Event) => {
+      const url = (e as CustomEvent<{ avatarUrl: string | null }>).detail?.avatarUrl;
+      const display = nameEl?.textContent || 'Account';
+      applyAvatar(url, display);
     });
 
     signOutBtn?.addEventListener('click', async () => {

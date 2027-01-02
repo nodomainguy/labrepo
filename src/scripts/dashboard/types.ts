@@ -99,6 +99,15 @@ export const TEXT_EXTS = new Set([
   'sh', 'bat', 'ps1', 'toml', 'ini', 'cfg', 'conf', 'log', 'dockerfile', 'tex', 'rtf',
 ]);
 
+export const RUNNABLE_EXTS = new Set([
+  'js', 'mjs', 'cjs', 'ts', 'html', 'css', 'py', 'sql', 'json', 'md',
+  'c', 'h', 'cpp', 'hpp', 'java', 'kt', 'cs', 'go', 'rs', 'php', 'rb', 'r', 'scala', 'swift', 'sh',
+]);
+
+export function isRunnableExt(ext: string): boolean {
+  return RUNNABLE_EXTS.has(ext.toLowerCase().replace(/^\./, ''));
+}
+
 export const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif', 'ico']);
 export const DOC_EXTS = new Set(['pdf', 'docx', 'xlsx', 'xls', 'csv']);
 export const VIDEO_EXTS = new Set(['mp4', 'webm', 'ogg', 'mp3']);

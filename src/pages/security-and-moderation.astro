@@ -29,7 +29,7 @@ const uploadsPerMinute = parseInt(env.UPLOADS_PER_MINUTE || '20', 10);
           <p class="security-item__copy">Accounts flagged for abusive behavior (such as extreme upload bursts or repeated login attacks) may be suspended by an administrator.</p>
           <ul class="security-item__list" style="list-style-type: none; padding-left: 0;">
             <li class="mb-2"><i class="bi bi-shield-lock text-primary mr-2"></i> <strong>If Suspended:</strong> You will retain read-only access to view and download your existing files. However, you will be blocked from creating new sessions, subjects, and works, uploading new files, or modifying and deleting any existing data. A reason for the suspension will be displayed on your dashboard.</li>
-            <li class="mb-2"><i class="bi bi-envelope text-primary mr-2"></i> <strong>Appeals:</strong> If you believe your suspension was a mistake, you can contact support with your User ID to request a manual review and restoration of privileges.</li>
+            <li class="mb-2"><i class="bi bi-envelope text-primary mr-2"></i> <strong>Appeals:</strong> If you believe your suspension was a mistake, email <a href="mailto:labrepo.app@gmail.com" class="underline">labrepo.app@gmail.com</a> with your User ID to request a manual review and restoration of privileges.</li>
             <li><i class="bi bi-exclamation-triangle text-danger mr-2"></i> <strong>Hard Deletion:</strong> Suspended accounts that violate our most severe policies may be subjected to a Hard Delete by administrators. This irrevocably wipes all files and data associated with the account from the platform.</li>
           </ul>
         </article>
@@ -40,8 +40,13 @@ const uploadsPerMinute = parseInt(env.UPLOADS_PER_MINUTE || '20', 10);
         </article>
 
         <article class="security-item">
-          <h2 class="security-item__title"><i class="bi bi-shield-check mr-2 text-success"></i> Your privacy</h2>
-          <p class="security-item__copy">Private security data and metadata (like file size and names) are stored server-side and never sold. We do not inspect the contents of your academic files.</p>
+          <h2 class="security-item__title"><i class="bi bi-shield-check mr-2 text-success"></i> Your privacy &amp; Google Drive security</h2>
+          <p class="security-item__copy">
+            Private security metadata (like file sizes, extensions, and names) is stored server-side and never sold or used for advertising or AI training. We request only the least-privilege <code>https://www.googleapis.com/auth/drive.file</code> scope, stream uploads directly from your browser to Google Drive via scoped resumable sessions (never exposing OAuth tokens to browsers), validate restored <code>labrepo-backup.sqlite</code> files read-only, encrypt Peers messages client-side with ECDH P-256 / AES-GCM, and comply with the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" class="underline">Google API Services User Data Policy</a>. Read our full <a href="/privacy" class="underline">Privacy Policy</a>.
+          </p>
+          <p class="security-item__copy" style="margin-top: 12px;">
+            <strong>Security disclosures &amp; data requests:</strong> Contact <a href="mailto:labrepo.app@gmail.com" class="underline">labrepo.app@gmail.com</a> (source auditable at <a href="https://github.com/nodomainguy/labrepo" target="_blank" rel="noopener noreferrer" class="underline">github.com/nodomainguy/labrepo</a>).
+          </p>
         </article>
       </section>
     </div>

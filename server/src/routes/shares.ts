@@ -1,18 +1,41 @@
+import crypto from 'crypto';
+import fs from 'fs';
 import { Router } from 'express';
 import { getDb } from '../db/runtime.js';
-import { files, sharedFiles, friendships, works, subjects, academicSessions, users } from '../db/schema.js';
+import {
+  files,
+  sharedFiles,
+  friendships,
+  works,
+  subjects,
+  academicSessions,
+  users,
+  pendingUploads,
+} from '../db/schema.js';
 import { eq, and, or, sql } from 'drizzle-orm';
 import type { StorageResolverFn } from './files.js';
-import { upload } from '../middlewares/upload.js';
-import { buildStorageKey } from '../storage/adapter.js';
-import { getDynamicSecurityConfig } from '../services/config.service.js';
-import { validateUploadCandidate } from '../services/validation.service.js';
+import { cleanupTempFiles, upload } from '../middlewares/upload.js';
+import { buildStorageKey, isDirectUploadAdapter } from '../storage/adapter.js';
+import { getDynamicSecurityConfig, getSecurityConfig } from '../services/config.service.js';
+import { getContentType, validateUploadCandidate } from '../services/validation.service.js';
 import { getAuthProvider } from '../auth/resolver.js';
+import { requireNotSuspendedMiddleware } from '../auth/suspension.js';
+import { rateLimiter } from '../services/rate-limit.service.js';
+import { resolveAllowedUploadOrigin } from '../utils/cors.js';
+import {
+  ensureSharedFileRecord,
+  isDirectUploadEnabled,
+  PENDING_UPLOAD_TTL_MS,
+  pipeStorageDownloadToResponse,
+  recordUploadSideEffects,
+  upsertFileRecord,
+} from '../services/upload.service.js';
+
+const securityConfig = getSecurityConfig();
 
 export function createShareRoutes(resolveStorage: StorageResolverFn) {
   const router = Router();
 
-  // Helper middleware to verify friendship
   const verifyFriendship = async (userId: string, friendId: string) => {
     const db = getDb();
     const [friendship] = await db
@@ -20,20 +43,129 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
       .from(friendships)
       .where(
         or(
-          and(eq(friendships.requesterId, userId), eq(friendships.receiverId, friendId), eq(friendships.status, 'accepted')),
-          and(eq(friendships.requesterId, friendId), eq(friendships.receiverId, userId), eq(friendships.status, 'accepted'))
-        )
+          and(
+            eq(friendships.requesterId, userId),
+            eq(friendships.receiverId, friendId),
+            eq(friendships.status, 'accepted'),
+          ),
+          and(
+            eq(friendships.requesterId, friendId),
+            eq(friendships.receiverId, userId),
+            eq(friendships.status, 'accepted'),
+          ),
+        ),
       )
       .limit(1);
     return !!friendship;
   };
 
-  // GET /api/shares
-  // List files shared WITH the user
+  async function resolveShareDestination(
+    db: any,
+    uploaderId: string,
+    friendId: string,
+    destinationSubjectId?: number | string | null,
+  ): Promise<
+    | { targetWorkId: number; sessionName: string; subjectName: string; workTitle: string }
+    | { errorStatus: number; error: string }
+  > {
+    if (destinationSubjectId) {
+      const subjectIdNum = parseInt(String(destinationSubjectId), 10);
+      const [subject] = await db
+        .select({ id: subjects.id, name: subjects.name, sessionId: subjects.sessionId })
+        .from(subjects)
+        .where(and(eq(subjects.id, subjectIdNum), eq(subjects.userId, friendId)))
+        .limit(1);
+
+      if (!subject) {
+        return { errorStatus: 404, error: 'Destination subject not found in recipient account' };
+      }
+
+      const [session] = await db
+        .select()
+        .from(academicSessions)
+        .where(eq(academicSessions.id, subject.sessionId))
+        .limit(1);
+
+      let [work] = await db
+        .select()
+        .from(works)
+        .where(and(eq(works.subjectId, subject.id), eq(works.title, 'Direct Uploads')))
+        .limit(1);
+      if (!work) {
+        [work] = await db
+          .insert(works)
+          .values({ subjectId: subject.id, userId: friendId, title: 'Direct Uploads' })
+          .returning();
+      }
+
+      return {
+        targetWorkId: work.id,
+        sessionName: session.name,
+        subjectName: subject.name,
+        workTitle: 'Direct Upload',
+      };
+    }
+
+    const sessionName = '_Circles';
+    let [session] = await db
+      .select()
+      .from(academicSessions)
+      .where(and(eq(academicSessions.name, sessionName), eq(academicSessions.userId, friendId)))
+      .limit(1);
+    if (!session) {
+      [session] = await db
+        .insert(academicSessions)
+        .values({ userId: friendId, name: sessionName })
+        .returning();
+    }
+
+    let uploaderName = 'Unknown User';
+    try {
+      const provider = await getAuthProvider();
+      const uploader = await provider.getUserById(uploaderId);
+      uploaderName = uploader?.username || uploader?.displayName || 'Unknown User';
+    } catch {
+      console.warn('Failed to fetch uploader info from auth provider for folder naming');
+    }
+
+    const subjectName = uploaderName;
+    let [subject] = await db
+      .select()
+      .from(subjects)
+      .where(and(eq(subjects.sessionId, session.id), eq(subjects.name, subjectName)))
+      .limit(1);
+    if (!subject) {
+      [subject] = await db
+        .insert(subjects)
+        .values({ sessionId: session.id, userId: friendId, name: subjectName })
+        .returning();
+    }
+
+    let [work] = await db
+      .select()
+      .from(works)
+      .where(and(eq(works.subjectId, subject.id), eq(works.title, 'Files')))
+      .limit(1);
+    if (!work) {
+      [work] = await db
+        .insert(works)
+        .values({ subjectId: subject.id, userId: friendId, title: 'Files' })
+        .returning();
+    }
+
+    return {
+      targetWorkId: work.id,
+      sessionName,
+      subjectName,
+      workTitle: '',
+    };
+  }
+
+  // GET /api/shares — list incoming/outgoing shared files
   router.get('/api/shares', async (req, res) => {
     const db = getDb();
     const userId = req.userId!;
-    
+
     try {
       const incoming = await db
         .select({
@@ -71,8 +203,7 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
     }
   });
 
-  // POST /api/shares/existing
-  // Share an existing Labrepo file
+  // POST /api/shares/existing — share an existing LabRepo file
   router.post('/api/shares/existing', async (req, res) => {
     const db = getDb();
     const userId = req.userId!;
@@ -87,13 +218,15 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
         return res.status(403).json({ error: 'You are not friends with this user' });
       }
 
-      // Verify ownership of the file
-      const [file] = await db.select().from(files).where(and(eq(files.id, fileId), eq(files.userId, userId))).limit(1);
+      const [file] = await db
+        .select()
+        .from(files)
+        .where(and(eq(files.id, fileId), eq(files.userId, userId)))
+        .limit(1);
       if (!file) {
         return res.status(404).json({ error: 'File not found or not owned by you' });
       }
 
-      // Check if already shared
       const [existing] = await db
         .select()
         .from(sharedFiles)
@@ -104,11 +237,14 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
         return res.status(400).json({ error: 'File is already shared with this user' });
       }
 
-      const [newShare] = await db.insert(sharedFiles).values({
-        fileId: fileId,
-        senderId: userId,
-        receiverId: friendId,
-      }).returning();
+      const [newShare] = await db
+        .insert(sharedFiles)
+        .values({
+          fileId,
+          senderId: userId,
+          receiverId: friendId,
+        })
+        .returning();
 
       res.status(201).json({ success: true, share: newShare });
     } catch (err: any) {
@@ -116,8 +252,7 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
     }
   });
 
-  // GET /api/shares/download/:sharedFileId
-  // Download a shared file
+  // GET /api/shares/download/:id — stream a shared file directly from owner's storage
   router.get('/api/shares/download/:id', async (req, res) => {
     const db = getDb();
     const userId = req.userId!;
@@ -147,152 +282,305 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
         return res.status(403).json({ error: 'Not authorized to download this file' });
       }
 
-      // Resolve the original owner's storage adapter
-      const ownerId = shareRecord.file.userId;
-      const storage = await resolveStorage(ownerId);
-      
-      const { data, contentType } = await storage.download(shareRecord.file.storageKey);
-
-      res.set({
-        'Content-Type': contentType,
-        'Content-Disposition': `attachment; filename="${shareRecord.file.filename}"`,
-        'Content-Length': data.length
+      const storage = await resolveStorage(shareRecord.file.userId);
+      await pipeStorageDownloadToResponse({
+        req,
+        res,
+        storage,
+        storageKey: shareRecord.file.storageKey,
+        fileId: shareRecord.file.gdriveFileId,
+        filename: shareRecord.file.filename,
+        disposition: 'attachment',
       });
-      res.send(data);
     } catch (err: any) {
-      res.status(500).json({ error: 'Failed to download shared file', details: err.message });
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Failed to download shared file', details: err.message });
+      }
     }
   });
 
-  // POST /api/shares/upload
-  // Direct upload flow
-  router.post('/api/shares/upload', upload.single('file'), async (req, res) => {
+  // POST /api/shares/upload/init — initialize a direct-to-recipient-Drive resumable upload
+  router.post('/api/shares/upload/init', requireNotSuspendedMiddleware, async (req, res) => {
     const db = getDb();
     const uploaderId = req.userId!;
-    const { friendId, destinationSubjectId } = req.body; // if no destinationSubjectId, use "Shared Folder" (provisioned automatically)
+    const { friendId, destinationSubjectId, filename, sizeBytes, contentType } = req.body;
 
-    if (!friendId || !req.file) {
-      return res.status(400).json({ error: 'friendId and file are required' });
+    const declaredSize = Number(sizeBytes ?? -1);
+    if (!friendId || typeof filename !== 'string' || !filename.trim()) {
+      return res.status(400).json({ error: 'friendId and filename are required' });
     }
 
-    try {
-      if (!(await verifyFriendship(uploaderId, friendId))) {
-        return res.status(403).json({ error: 'You are not friends with this user' });
-      }
+    const rateResult = rateLimiter.check(`upload:${uploaderId}`, {
+      limit: securityConfig.uploadRateLimit,
+      windowMs: 60 * 1000,
+    });
+    if (!rateResult.allowed) {
+      return res.status(429).json({ error: 'Too many uploads per minute. Please slow down.' });
+    }
 
-      // Check recipient's upload approval setting
-      const [recipientUser] = await db.select({ requireUploadApproval: users.requireUploadApproval }).from(users).where(eq(users.authId, friendId)).limit(1);
-      if (recipientUser?.requireUploadApproval === 1) {
-        return res.status(403).json({ error: 'Recipient has disabled direct uploads or requires approval.' });
-      }
+    if (!(await verifyFriendship(uploaderId, friendId))) {
+      return res.status(403).json({ error: 'You are not friends with this user' });
+    }
 
-      const fileData = req.file.buffer;
-      const originalname = req.file.originalname;
+    const [recipientUser] = await db
+      .select({ requireUploadApproval: users.requireUploadApproval })
+      .from(users)
+      .where(eq(users.authId, friendId))
+      .limit(1);
+    if (recipientUser?.requireUploadApproval === 1) {
+      return res
+        .status(403)
+        .json({ error: 'Recipient has disabled direct uploads or requires approval.' });
+    }
 
-      // Ensure recipient quota/limits
-      const dynamicConfig = await getDynamicSecurityConfig(db, friendId); // NOTE: using recipient's config
-      const validation = validateUploadCandidate({
-        filename: originalname,
-        size: fileData.length,
-        contentType: req.file.mimetype,
-        allowedExtensions: new Set(dynamicConfig.allowedExtensions),
-        maxBytes: dynamicConfig.maxUploadBytes,
+    const dynamicConfig = await getDynamicSecurityConfig(db, friendId);
+    const validation = validateUploadCandidate({
+      filename,
+      size: declaredSize,
+      contentType: typeof contentType === 'string' ? contentType : undefined,
+      allowedExtensions: new Set(dynamicConfig.allowedExtensions),
+      maxBytes: dynamicConfig.maxUploadBytes,
+    });
+
+    if (!validation.valid) {
+      return res.status(400).json({ error: `Recipient validation failed: ${validation.reason}` });
+    }
+
+    if (!isDirectUploadEnabled()) {
+      return res.json({ mode: 'server' });
+    }
+
+    const recipientStorage = await resolveStorage(friendId);
+    if (!isDirectUploadAdapter(recipientStorage)) {
+      return res.json({ mode: 'server' });
+    }
+
+    const origin = resolveAllowedUploadOrigin(req.headers);
+    if (!origin) {
+      return res.status(403).json({
+        error: 'Request origin is not allowed for direct Google Drive uploads.',
       });
-
-      if (!validation.valid) {
-        return res.status(400).json({ error: `Recipient validation failed: ${validation.reason}` });
-      }
-
-      let targetWorkId: number;
-      let sessionName: string;
-      let subjectName: string;
-      let workTitle = 'Direct Upload';
-
-      if (destinationSubjectId) {
-        // Upload to specific subject
-        const [subject] = await db
-          .select({ id: subjects.id, name: subjects.name, sessionId: subjects.sessionId })
-          .from(subjects)
-          .where(and(eq(subjects.id, parseInt(destinationSubjectId, 10)), eq(subjects.userId, friendId)))
-          .limit(1);
-        
-        if (!subject) return res.status(404).json({ error: 'Destination subject not found in recipient account' });
-
-        const [session] = await db.select().from(academicSessions).where(eq(academicSessions.id, subject.sessionId)).limit(1);
-        sessionName = session.name;
-        subjectName = subject.name;
-
-        // Auto-create a generic work or find one
-        let [work] = await db.select().from(works).where(and(eq(works.subjectId, subject.id), eq(works.title, 'Direct Uploads'))).limit(1);
-        if (!work) {
-          [work] = await db.insert(works).values({ subjectId: subject.id, userId: friendId, title: 'Direct Uploads' }).returning();
-        }
-        targetWorkId = work.id;
-      } else {
-        // "Shared Folder" approach -> _Circles session
-        sessionName = '_Circles';
-        let [session] = await db.select().from(academicSessions).where(and(eq(academicSessions.name, sessionName), eq(academicSessions.userId, friendId))).limit(1);
-        if (!session) {
-          [session] = await db.insert(academicSessions).values({ userId: friendId, name: sessionName }).returning();
-        }
-
-        // Fetch uploader's username to use as subject/folder name
-        let uploaderName = 'Unknown User';
-        try {
-          const provider = await getAuthProvider();
-          const uploader = await provider.getUserById(uploaderId);
-          uploaderName = uploader?.username || uploader?.displayName || 'Unknown User';
-        } catch (e) {
-          console.warn('Failed to fetch uploader info from auth provider for folder naming');
-        }
-
-        subjectName = uploaderName;
-        let [subject] = await db.select().from(subjects).where(and(eq(subjects.sessionId, session.id), eq(subjects.name, subjectName))).limit(1);
-        if (!subject) {
-          [subject] = await db.insert(subjects).values({ sessionId: session.id, userId: friendId, name: subjectName }).returning();
-        }
-
-        workTitle = ''; // Emitted to skip nesting in adapter
-        let [work] = await db.select().from(works).where(and(eq(works.subjectId, subject.id), eq(works.title, 'Files'))).limit(1);
-        if (!work) {
-          [work] = await db.insert(works).values({ subjectId: subject.id, userId: friendId, title: 'Files' }).returning();
-        }
-        targetWorkId = work.id;
-      }
-
-      const ext = validation.extension || 'bin';
-      const sanitized = validation.sanitizedFilename || originalname;
-      const storageKey = buildStorageKey(friendId, sessionName, subjectName, workTitle, sanitized);
-      const mime = validation.contentType || 'application/octet-stream';
-
-      // Resolve recipient's storage
-      const recipientStorage = await resolveStorage(friendId);
-      await recipientStorage.upload(storageKey, fileData, mime);
-
-      const [newFile] = await db.insert(files).values({
-        workId: targetWorkId,
-        userId: friendId, // owned by recipient now
-        filename: originalname,
-        sanitizedFilename: sanitized,
-        extension: ext,
-        sizeBytes: fileData.length,
-        storageKey,
-        contentType: mime,
-      }).returning();
-
-      // Optionally, automatically create a shared_files record so the sender still has access?
-      // Yes, this makes sense so they can see what they sent.
-      const [newSharedFile] = await db.insert(sharedFiles).values({
-        fileId: newFile.id,
-        senderId: uploaderId,
-        receiverId: friendId,
-      }).returning();
-
-      res.status(201).json({ success: true, file: newFile, sharedFile: newSharedFile });
-    } catch (err: any) {
-      res.status(500).json({ error: 'Failed to upload directly', details: err.message });
     }
+
+    const dest = await resolveShareDestination(db, uploaderId, friendId, destinationSubjectId);
+    if ('error' in dest) {
+      return res.status(dest.errorStatus).json({ error: dest.error });
+    }
+
+    const ext = validation.extension!;
+    const sanitized = validation.sanitizedFilename!;
+    const storageKey = buildStorageKey(
+      friendId,
+      dest.sessionName,
+      dest.subjectName,
+      dest.workTitle,
+      sanitized,
+    );
+    const mime = validation.contentType ?? getContentType(ext);
+    const uploadId = crypto.randomUUID();
+    const batchId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + PENDING_UPLOAD_TTL_MS).toISOString();
+
+    const folderId = await recipientStorage.ensureRootFolder();
+    const [existingRow] = await db
+      .select({ gdriveFileId: files.gdriveFileId })
+      .from(files)
+      .where(and(eq(files.workId, dest.targetWorkId), eq(files.storageKey, storageKey)))
+      .limit(1);
+    const existingDriveFileId =
+      existingRow?.gdriveFileId ?? (await recipientStorage.getFileId(storageKey));
+
+    const session = await recipientStorage.initResumableUpload({
+      key: storageKey,
+      contentType: mime,
+      sizeBytes: declaredSize,
+      origin,
+      uploadId,
+      folderId,
+      existingFileId: existingDriveFileId,
+    });
+
+    await db.insert(pendingUploads).values({
+      id: uploadId,
+      batchId,
+      kind: 'share_file',
+      uploaderId,
+      targetOwnerId: friendId,
+      workId: dest.targetWorkId,
+      friendId,
+      filename,
+      sanitizedFilename: sanitized,
+      extension: ext,
+      contentType: mime,
+      expectedSizeBytes: declaredSize,
+      maxAllowedBytes: dynamicConfig.maxUploadBytes,
+      storageKey,
+      gdriveFolderId: session.folderId,
+      existingDriveFileId: session.existingFileId,
+      sessionUri: session.sessionUri,
+      status: 'pending',
+      expiresAt,
+    });
+
+    res.json({
+      mode: 'direct',
+      batchId,
+      uploads: [
+        {
+          uploadId,
+          uploadUrl: session.sessionUri,
+          contentType: mime,
+          filename,
+          sizeBytes: declaredSize,
+        },
+      ],
+    });
   });
+
+  // POST /api/shares/upload — fallback disk-backed streamed upload
+  router.post(
+    '/api/shares/upload',
+    requireNotSuspendedMiddleware,
+    upload.single('file'),
+    async (req, res) => {
+      const db = getDb();
+      const uploaderId = req.userId!;
+      const { friendId, destinationSubjectId } = req.body;
+
+      try {
+        if (!friendId || !req.file) {
+          return res.status(400).json({ error: 'friendId and file are required' });
+        }
+
+        const rateResult = rateLimiter.check(`upload:${uploaderId}`, {
+          limit: securityConfig.uploadRateLimit,
+          windowMs: 60 * 1000,
+        });
+        if (!rateResult.allowed) {
+          return res.status(429).json({ error: 'Too many uploads per minute. Please slow down.' });
+        }
+
+        if (!(await verifyFriendship(uploaderId, friendId))) {
+          return res.status(403).json({ error: 'You are not friends with this user' });
+        }
+
+        const [recipientUser] = await db
+          .select({ requireUploadApproval: users.requireUploadApproval })
+          .from(users)
+          .where(eq(users.authId, friendId))
+          .limit(1);
+        if (recipientUser?.requireUploadApproval === 1) {
+          return res
+            .status(403)
+            .json({ error: 'Recipient has disabled direct uploads or requires approval.' });
+        }
+
+        const originalname = req.file.originalname;
+        const dynamicConfig = await getDynamicSecurityConfig(db, friendId);
+        const validation = validateUploadCandidate({
+          filename: originalname,
+          size: req.file.size,
+          contentType: req.file.mimetype,
+          allowedExtensions: new Set(dynamicConfig.allowedExtensions),
+          maxBytes: dynamicConfig.maxUploadBytes,
+        });
+
+        if (!validation.valid) {
+          return res
+            .status(400)
+            .json({ error: `Recipient validation failed: ${validation.reason}` });
+        }
+
+        const dest = await resolveShareDestination(db, uploaderId, friendId, destinationSubjectId);
+        if ('error' in dest) {
+          return res.status(dest.errorStatus).json({ error: dest.error });
+        }
+
+        const ext = validation.extension!;
+        const sanitized = validation.sanitizedFilename!;
+        const storageKey = buildStorageKey(
+          friendId,
+          dest.sessionName,
+          dest.subjectName,
+          dest.workTitle,
+          sanitized,
+        );
+        const mime = validation.contentType ?? getContentType(ext);
+
+        const recipientStorage = await resolveStorage(friendId);
+        const [existingRow] = await db
+          .select({ gdriveFileId: files.gdriveFileId })
+          .from(files)
+          .where(and(eq(files.workId, dest.targetWorkId), eq(files.storageKey, storageKey)))
+          .limit(1);
+
+        let gdriveFileId: string | null = existingRow?.gdriveFileId ?? null;
+        if (typeof recipientStorage.uploadStream === 'function') {
+          const uploadRes = await recipientStorage.uploadStream(
+            storageKey,
+            fs.createReadStream(req.file.path),
+            mime,
+            {
+              fileId: gdriveFileId ?? undefined,
+              sizeBytes: req.file.size,
+            },
+          );
+          gdriveFileId = uploadRes.fileId ?? gdriveFileId;
+        } else {
+          const fileData = await fs.promises.readFile(req.file.path);
+          await recipientStorage.upload(storageKey, fileData, mime);
+        }
+
+        const txResult = await db.transaction(async (tx: any) => {
+          const upserted = await upsertFileRecord(tx, {
+            workId: dest.targetWorkId,
+            ownerUserId: friendId,
+            filename: originalname,
+            sanitizedFilename: sanitized,
+            extension: ext,
+            sizeBytes: req.file!.size,
+            storageKey,
+            gdriveFileId,
+            contentType: mime,
+          });
+          const shareRecord = await ensureSharedFileRecord(
+            tx,
+            upserted.file.id,
+            uploaderId,
+            friendId,
+          );
+          return { ...upserted, shareRecord };
+        });
+
+        await recordUploadSideEffects({
+          uploaderId,
+          ownerUserId: friendId,
+          workId: dest.targetWorkId,
+          filename: sanitized,
+          fileSize: req.file.size,
+          storageDelta: txResult.storageDelta,
+          fileDelta: txResult.fileDelta,
+          mimeType: mime,
+          ipAddress: req.ip,
+          userAgent: req.headers['user-agent'],
+          db,
+          extraMetadata: {
+            uploadMode: 'server',
+            kind: 'share_file',
+            overwritten: txResult.isUpdate,
+          },
+        });
+
+        res
+          .status(201)
+          .json({ success: true, file: txResult.file, sharedFile: txResult.shareRecord });
+      } catch (err: any) {
+        res.status(500).json({ error: 'Failed to upload directly', details: err.message });
+      } finally {
+        cleanupTempFiles([req.file]);
+      }
+    },
+  );
 
   return router;
 }

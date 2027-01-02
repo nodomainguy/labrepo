@@ -11,7 +11,11 @@ export async function initClientSocket() {
   }
 
   const authOptions = await authClient.getSocketAuthOptions();
-  const backendUrl = window.API_BASE_URL || 'http://localhost:3001';
+  // Always use explicit API_BASE_URL if provided, otherwise connect same-origin
+  // (proxied by Vite in dev and Nginx in prod) so mobile/remote browsers never
+  // hit loopback localhost:3001 and trigger "apps and services on this device" prompts.
+  const backendUrl =
+    window.API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
   socket = io(backendUrl, {
     ...authOptions,

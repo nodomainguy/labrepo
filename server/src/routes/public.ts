@@ -3,6 +3,7 @@ import { getDb } from '../db/runtime.js';
 import { announcements } from '../db/schema.js';
 import { eq, and, sql, or, isNull } from 'drizzle-orm';
 import type { StorageAdapter } from '../storage/adapter.js';
+import { pipeStorageDownloadToResponse } from '../services/upload.service.js';
 
 export function createPublicRoutes(fallbackStorage: StorageAdapter) {
   const router = Router();
@@ -10,15 +11,15 @@ export function createPublicRoutes(fallbackStorage: StorageAdapter) {
   router.get('/api/announcements/active', async (req, res) => {
     const db = getDb();
     const now = new Date().toISOString();
-    
+
     const active = await db.select().from(announcements).where(
       and(
         eq(announcements.isActive, 1),
         or(isNull(announcements.startsAt), sql`${announcements.startsAt} <= ${now}`),
-        or(isNull(announcements.expiresAt), sql`${announcements.expiresAt} >= ${now}`)
-      )
+        or(isNull(announcements.expiresAt), sql`${announcements.expiresAt} >= ${now}`),
+      ),
     );
-    
+
     res.json({ announcements: active });
   });
 
@@ -40,11 +41,16 @@ export function createPublicRoutes(fallbackStorage: StorageAdapter) {
         res.status(400).json({ error: 'Key required' });
         return;
       }
-      const { data, contentType } = await fallbackStorage.download(key);
-      res.set('Content-Type', contentType);
-      res.send(data);
-    } catch (err) {
-      res.status(404).json({ error: 'Public asset not found' });
+      await pipeStorageDownloadToResponse({
+        req,
+        res,
+        storage: fallbackStorage,
+        storageKey: key,
+      });
+    } catch {
+      if (!res.headersSent) {
+        res.status(404).json({ error: 'Public asset not found' });
+      }
     }
   });
 

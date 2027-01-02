@@ -7,7 +7,14 @@ import {
   ListObjectsV2Command,
   CreateBucketCommand,
 } from '@aws-sdk/client-s3';
-import type { StorageAdapter } from './adapter.js';
+import {
+  parseRangeHeader,
+  type DownloadStreamOptions,
+  type DownloadStreamResult,
+  type StorageAdapter,
+  type UploadStreamOptions,
+  type UploadStreamResult,
+} from './adapter.js';
 import { Readable } from 'stream';
 
 export class S3Adapter implements StorageAdapter {
@@ -19,7 +26,7 @@ export class S3Adapter implements StorageAdapter {
 
     const endpoint = process.env.AWS_ENDPOINT;
     const region = process.env.AWS_REGION || 'us-east-1';
-    
+
     // Check if it's likely MinIO or similar custom endpoint
     const forcePathStyle = endpoint && !endpoint.includes('amazonaws.com');
 
@@ -37,7 +44,6 @@ export class S3Adapter implements StorageAdapter {
   async initBucket(): Promise<void> {
     try {
       await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: '' })).catch(() => {});
-      // In S3, HeadObject on empty key usually fails, we can just try CreateBucket directly and catch if it exists
     } catch {
       // Ignored
     }
@@ -62,33 +68,93 @@ export class S3Adapter implements StorageAdapter {
         Key: key,
         Body: data,
         ContentType: contentType,
-      })
+      }),
     );
   }
 
-  async download(key: string): Promise<{ data: Buffer; contentType: string }> {
+  async uploadStream(
+    key: string,
+    stream: Readable,
+    contentType: string,
+    options?: UploadStreamOptions,
+  ): Promise<UploadStreamResult> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: stream,
+        ContentType: contentType,
+        ...(options?.sizeBytes !== undefined ? { ContentLength: options.sizeBytes } : {}),
+      }),
+    );
+    return {};
+  }
+
+  async downloadStream(
+    key: string,
+    options?: DownloadStreamOptions,
+  ): Promise<DownloadStreamResult> {
+    let rangeHeader = options?.rangeHeader;
+    if (options?.range) {
+      rangeHeader = `bytes=${options.range.start}-${options.range.end}`;
+    } else if (rangeHeader) {
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      const totalSize = head.ContentLength ?? 0;
+      const parsed = parseRangeHeader(rangeHeader, totalSize);
+      if (parsed === 'invalid') {
+        throw Object.assign(new Error('Range Not Satisfiable'), {
+          statusCode: 416,
+          totalSize,
+        });
+      }
+      rangeHeader = parsed ? `bytes=${parsed.start}-${parsed.end}` : undefined;
+    }
+
     const result = await this.client.send(
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: key,
-      })
+        ...(rangeHeader ? { Range: rangeHeader } : {}),
+      }),
     );
 
     if (!result.Body) {
       throw new Error('Empty response body');
     }
 
-    // Convert stream to buffer
     const stream = result.Body as Readable;
-    const chunks: Buffer[] = [];
-    for await (const chunk of stream) {
-      chunks.push(Buffer.from(chunk));
+    const contentRange = result.ContentRange;
+    const isPartial = Boolean(contentRange);
+    let totalSize: number | undefined;
+    if (contentRange) {
+      const m = /\/(\d+)$/.exec(contentRange);
+      if (m) totalSize = Number(m[1]);
+    } else if (result.ContentLength !== undefined) {
+      totalSize = result.ContentLength;
     }
-    const data = Buffer.concat(chunks);
 
     return {
-      data,
+      stream,
       contentType: result.ContentType || 'application/octet-stream',
+      contentLength: result.ContentLength,
+      totalSize,
+      contentRange,
+      acceptRanges: true,
+      statusCode: isPartial ? 206 : 200,
+    };
+  }
+
+  async download(key: string): Promise<{ data: Buffer; contentType: string }> {
+    const { stream, contentType } = await this.downloadStream(key);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return {
+      data: Buffer.concat(chunks),
+      contentType,
     };
   }
 
@@ -97,7 +163,7 @@ export class S3Adapter implements StorageAdapter {
       new DeleteObjectCommand({
         Bucket: this.bucket,
         Key: key,
-      })
+      }),
     );
   }
 
@@ -107,7 +173,7 @@ export class S3Adapter implements StorageAdapter {
         new HeadObjectCommand({
           Bucket: this.bucket,
           Key: key,
-        })
+        }),
       );
       return true;
     } catch (err: any) {
@@ -128,7 +194,7 @@ export class S3Adapter implements StorageAdapter {
           Bucket: this.bucket,
           Prefix: prefix,
           ContinuationToken: continuationToken,
-        })
+        }),
       );
 
       if (response.Contents) {

@@ -65,7 +65,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
 
         <div>
           <label class="text-caption text-muted block mb-2">Files (optional)</label>
-          <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" multiple class="sr-only" />
+          <label for="file-input" class="drop-zone" id="drop-zone" tabindex="0" data-jerk>
             <div class="text-display-lg text-muted mb-2"><i class="bi bi-folder2-open"></i></div>
             <p class="text-body-strong mb-1">
               Drag & drop files here, or click to browse
@@ -73,8 +74,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             <p class="text-caption text-muted">
               Max {maxUploadSizeMb} MB total
             </p>
-            <input type="file" id="file-input" multiple style="display: none;" />
-          </div>
+          </label>
           <div id="selected-files" class="mt-4" style="max-height: 240px; overflow-y: auto; overflow-x: hidden; padding-right: 8px;"></div>
         </div>
 
@@ -161,7 +161,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         function renderWorks(works: any[]) {
           const grid = document.getElementById('works-grid')!;
           grid.innerHTML = works.map((work: any) => `
-            <div class="store-utility-card animate-fade-in" style="cursor: pointer;" onclick="window.location.href='/work/${work.id}'">
+            <div class="store-utility-card animate-fade-in" data-jerk style="cursor: pointer;" onclick="window.location.href='/work/${work.id}'">
               <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <span class="text-display-lg text-muted"><i class="bi bi-flask"></i></span>
                 <div class="card-actions flex gap-2 shrink-0" onclick="event.stopPropagation();">
@@ -236,9 +236,21 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         document.getElementById('btn-new-work')!.addEventListener('click', openWorkModal);
         document.getElementById('btn-empty-new-work')?.addEventListener('click', openWorkModal);
         document.getElementById('work-modal-cancel')!.addEventListener('click', () => { workModal.style.display = 'none'; });
-        workModal.addEventListener('click', (e) => { if (e.target === workModal) workModal.style.display = 'none'; });
+        let workPointerDownOnOverlay = false;
+        workModal.addEventListener('pointerdown', (e) => {
+          workPointerDownOnOverlay = e.target === workModal;
+        });
+        workModal.addEventListener('click', (e) => {
+          if (workPointerDownOnOverlay && e.target === workModal) workModal.style.display = 'none';
+          workPointerDownOnOverlay = false;
+        });
 
-        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('active'); });
         dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('active'); });
         dropZone.addEventListener('drop', (e) => {
@@ -248,7 +260,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         });
 
         fileInput.addEventListener('change', () => {
-          if (fileInput.files) handleFiles(Array.from(fileInput.files));
+          if (fileInput.files) {
+            handleFiles(Array.from(fileInput.files));
+            fileInput.value = '';
+          }
         });
 
         function handleFiles(files: File[]) {
@@ -345,7 +360,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
                 uploadStats.textContent = `${formatSize(loaded)} / ${formatSize(totalBytes)}`;
 
                 if (percent === 100) {
-                  uploadStatus.textContent = `Processing & syncing to Google Drive...`;
+                  uploadStatus.textContent = `Finalizing upload...`;
                   // Make it "half-cut" for the loading state (shows 25% of the circle)
                   progressCircle.style.strokeDashoffset = '75';
                   // Spin the entire SVG element

@@ -24,7 +24,7 @@ import Layout from "./Layout.astro";
 
       <div class="mt-7 flex flex-wrap items-center gap-3">
         <a
-          href="https://github.com/csxtausif/labrepo"
+          href="https://github.com/nodomainguy/labrepo"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-2 bg-[#DC2626] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C]"
@@ -91,7 +91,7 @@ import Layout from "./Layout.astro";
             <div class="bg-[#FAFAFA] p-4">
               <h3 class="text-sm font-bold text-[#09090B]">What stays on your Google Drive</h3>
               <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">
-                Every uploaded source file, dataset, PDF report, notebook, and attachment is streamed directly into your Drive folder. labrepo keeps zero redundant copies of your Drive files.
+                Every uploaded source file, dataset, PDF report, notebook, and attachment streams directly from your browser into your Drive folder (without exposing OAuth tokens to the browser). Optional SQLite mapping backups (<code>labrepo-backup.sqlite</code>) are also stored solely inside your Drive when enabled.
               </p>
             </div>
             <div class="bg-[#FAFAFA] p-4">
@@ -152,16 +152,22 @@ import Layout from "./Layout.astro";
           </p>
           <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
             <a
-              href="https://github.com/csxtausif/labrepo"
+              href="https://github.com/nodomainguy/labrepo"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-2 bg-[#09090B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626]"
             >
-              <span>github.com/csxtausif/labrepo</span>
+              <span>github.com/nodomainguy/labrepo</span>
               <span aria-hidden="true">↗</span>
             </a>
             <a href="/terms" class="text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
               Terms of Service
+            </a>
+            <a href="/security-and-moderation" class="text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
+              Security &amp; Moderation
+            </a>
+            <a href="mailto:labrepo.app@gmail.com" class="text-xs font-semibold text-[#09090B] underline decoration-[#D4D4D8] underline-offset-4 hover:decoration-[#DC2626]">
+              labrepo.app@gmail.com
             </a>
           </div>
         </div>

@@ -23,6 +23,9 @@ const canonicalUrl = `${siteUrl}${currentPath === "/" ? "" : currentPath}`;
 
 const authSession = getAuthSession(Astro.locals);
 const isSignedIn = Boolean(authSession.userId);
+const isClerk = __LABREPO_AUTH_PROVIDER__ === "clerk";
+const isDev = __LABREPO_AUTH_PROVIDER__ === "dev";
+const ctaHref = isSignedIn || isDev ? "/dashboard" : "/signup";
 
 const navPages = [
   { label: "Home", href: "/" },
@@ -120,10 +123,10 @@ const anchorLinks = [
             })}
           </nav>
 
-          <!-- Right: Open Source Badge + GitHub + Swiss Crimson CTA -->
-          <div class="flex items-center gap-2.5">
+          <!-- Right: Open Source Badge + GitHub + Sign In + Swiss Crimson CTA -->
+          <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <a
-              href="https://github.com/csxtausif/labrepo"
+              href="https://github.com/nodomainguy/labrepo"
               target="_blank"
               rel="noopener noreferrer"
               class="hidden items-center gap-2 border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#3F3F46] transition-colors hover:border-[#09090B] hover:text-[#09090B] sm:inline-flex"
@@ -140,11 +143,20 @@ const anchorLinks = [
               </span>
             </a>
 
+            {!isSignedIn && !isDev && (
+              <a
+                href="/login"
+                class="inline-flex items-center whitespace-nowrap border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs font-semibold text-[#09090B] transition-colors hover:border-[#09090B] sm:px-3.5 sm:text-[13px]"
+              >
+                Sign In
+              </a>
+            )}
+
             <a
-              href="/dashboard"
+              href={ctaHref}
               data-workspace-cta
               data-signed-in={isSignedIn ? "true" : "false"}
-              class="inline-flex items-center gap-1.5 bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C] sm:text-[13px]"
+              class="inline-flex items-center gap-1 whitespace-nowrap bg-[#DC2626] px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C] sm:gap-1.5 sm:px-4 sm:text-[13px]"
             >
               <span>{isSignedIn ? "Open Workspace" : "Get Started"}</span>
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -201,13 +213,13 @@ const anchorLinks = [
               </a>
             ))}
             <a
-              href="https://github.com/csxtausif/labrepo"
+              href="https://github.com/nodomainguy/labrepo"
               target="_blank"
               rel="noopener noreferrer"
               class="mt-2 inline-flex items-center justify-between border border-[#E4E4E7] bg-white px-3 py-2.5 text-sm font-medium text-[#09090B]"
             >
               <span>GitHub Repository</span>
-              <span class="lp-mono text-xs text-[#71717A]">csxtausif/labrepo ↗</span>
+              <span class="lp-mono text-xs text-[#71717A]">nodomainguy/labrepo ↗</span>
             </a>
           </div>
         </div>
@@ -262,8 +274,14 @@ const anchorLinks = [
                   <a href="/terms" class="text-[#3F3F46] transition-colors hover:text-[#09090B]">Terms of Service</a>
                 </li>
                 <li>
+                  <a href="/security-and-moderation" class="text-[#3F3F46] transition-colors hover:text-[#09090B]">Security &amp; Moderation</a>
+                </li>
+                <li>
+                  <a href="/contact" class="text-[#3F3F46] transition-colors hover:text-[#09090B]">Contact</a>
+                </li>
+                <li>
                   <a
-                    href="https://github.com/csxtausif/labrepo"
+                    href="https://github.com/nodomainguy/labrepo"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-[#3F3F46] transition-colors hover:text-[#09090B]"
@@ -273,8 +291,8 @@ const anchorLinks = [
                   </a>
                 </li>
                 <li>
-                  <a href="mailto:privacy@labrepo.app" class="text-[#3F3F46] transition-colors hover:text-[#09090B]">
-                    privacy@labrepo.app
+                  <a href="mailto:labrepo.app@gmail.com" class="text-[#3F3F46] transition-colors hover:text-[#09090B]">
+                    labrepo.app@gmail.com
                   </a>
                 </li>
               </ul>
@@ -288,12 +306,12 @@ const anchorLinks = [
               <a href="/privacy" class="transition-colors hover:text-[#09090B]">Privacy Policy</a>
               <a href="/terms" class="transition-colors hover:text-[#09090B]">Terms of Service</a>
               <a
-                href="https://github.com/csxtausif/labrepo"
+                href="https://github.com/nodomainguy/labrepo"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="transition-colors hover:text-[#09090B]"
               >
-                github.com/csxtausif/labrepo ↗
+                github.com/nodomainguy/labrepo ↗
               </a>
             </div>
           </div>
@@ -301,7 +319,7 @@ const anchorLinks = [
       </footer>
     </div>
 
-    <AuthModal />
+    {isClerk && <AuthModal />}
     <script>
       import { authClient } from "../src/auth/client";
 

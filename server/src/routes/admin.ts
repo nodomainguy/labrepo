@@ -7,7 +7,8 @@ import { writeAuditLog } from '../services/audit.service.js';
 import { eq, sql, count, sum, desc } from 'drizzle-orm';
 import { getAuthProvider } from '../auth/resolver.js';
 import sharp from 'sharp';
-import { upload } from '../middlewares/upload.js';
+import { ogImageUpload } from '../middlewares/upload.js';
+import { deleteFileFromStorage } from '../services/upload.service.js';
 
 async function isAdminUser(userId: string): Promise<boolean> {
   const provider = await getAuthProvider();
@@ -110,7 +111,33 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
       .leftJoin(userUsageStats, eq(userUsageStats.userId, users.authId))
       .orderBy(sql`${users.createdAt} DESC`);
 
-    res.json({ users: result });
+    const authIds = result.map((r) => r.user_id).filter(Boolean);
+    let profileById = new Map<string, { displayName?: string; username?: string; avatarUrl?: string }>();
+    try {
+      const provider = await getAuthProvider();
+      const profiles = await provider.getUsersByIds(authIds);
+      for (const p of profiles) {
+        profileById.set(p.id, {
+          displayName: p.displayName || p.displayUsername || p.username,
+          username: p.displayUsername || p.username,
+          avatarUrl: p.avatarUrl,
+        });
+      }
+    } catch {
+      // Non-fatal: still return core usage rows if auth lookup fails
+    }
+
+    const enriched = result.map((row) => {
+      const profile = profileById.get(row.user_id);
+      return {
+        ...row,
+        display_name: profile?.displayName || null,
+        username: profile?.username || null,
+        avatar_url: profile?.avatarUrl || null,
+      };
+    });
+
+    res.json({ users: enriched });
   });
 
   // Audit logs
@@ -262,12 +289,15 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
     const userId = req.params.userId;
 
     // 1. Fetch all files for physical deletion
-    const userFiles = await db.select({ storageKey: files.storageKey }).from(files).where(eq(files.userId, userId));
+    const userFiles = await db
+      .select({ storageKey: files.storageKey, gdriveFileId: files.gdriveFileId })
+      .from(files)
+      .where(eq(files.userId, userId));
     for (const f of userFiles) {
-      if (f.storageKey) {
+      if (f.storageKey || f.gdriveFileId) {
         try {
           const storage = await resolveStorage(userId);
-          await storage.delete(f.storageKey);
+          await deleteFileFromStorage(storage, f);
         } catch (e) {
           console.error(`Failed to physically delete file ${f.storageKey}:`, e);
         }
@@ -405,7 +435,7 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
   });
 
   // OG Image Upload
-  router.post('/api/admin/seo/og-image', upload.single('image'), async (req, res) => {
+  router.post('/api/admin/seo/og-image', ogImageUpload.single('image'), async (req, res) => {
     let ogImageUrl = '';
     
     if (req.file) {
@@ -469,6 +499,31 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
   });
 
   // Announcements CRUD
+  const ALLOWED_ANNOUNCEMENT_TYPES = new Set([
+    'info',
+    'update',
+    'success',
+    'warning',
+    'maintenance',
+    'critical',
+  ]);
+
+  function sanitizeAnnouncementUrl(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('/')) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   router.get('/api/admin/announcements', async (req, res) => {
     const db = getDb();
     const list = await db.select().from(announcements).orderBy(desc(announcements.createdAt));
@@ -478,13 +533,28 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
   router.post('/api/admin/announcements', async (req, res) => {
     const db = getDb();
     const body = req.body as any;
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const type = typeof body.type === 'string' && ALLOWED_ANNOUNCEMENT_TYPES.has(body.type)
+      ? body.type
+      : 'info';
+
+    if (!title || !message) {
+      res.status(400).json({ error: 'Title and message are required.' });
+      return;
+    }
+    if (body.url && !sanitizeAnnouncementUrl(body.url)) {
+      res.status(400).json({ error: 'Action URL must start with https://, http://, or /.' });
+      return;
+    }
+
     const [record] = await db.insert(announcements).values({
-      title: body.title,
-      message: body.message,
-      url: body.url || null,
-      urlLabel: body.urlLabel || null,
-      type: body.type || 'info',
-      isActive: body.isActive !== undefined ? body.isActive : 1,
+      title,
+      message,
+      url: sanitizeAnnouncementUrl(body.url),
+      urlLabel: typeof body.urlLabel === 'string' && body.urlLabel.trim() ? body.urlLabel.trim() : null,
+      type,
+      isActive: body.isActive !== undefined ? (body.isActive ? 1 : 0) : 1,
       startsAt: body.startsAt || null,
       expiresAt: body.expiresAt || null,
       createdBy: req.userId,
@@ -505,17 +575,37 @@ export function createAdminRoutes(resolveStorage: StorageResolverFn, fallbackSto
     const { id } = req.params;
     const body = req.body as any;
     const db = getDb();
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const type = typeof body.type === 'string' && ALLOWED_ANNOUNCEMENT_TYPES.has(body.type)
+      ? body.type
+      : 'info';
+
+    if (!title || !message) {
+      res.status(400).json({ error: 'Title and message are required.' });
+      return;
+    }
+    if (body.url && !sanitizeAnnouncementUrl(body.url)) {
+      res.status(400).json({ error: 'Action URL must start with https://, http://, or /.' });
+      return;
+    }
+
     const [record] = await db.update(announcements).set({
-      title: body.title,
-      message: body.message,
-      url: body.url || null,
-      urlLabel: body.urlLabel || null,
-      type: body.type,
-      isActive: body.isActive,
+      title,
+      message,
+      url: sanitizeAnnouncementUrl(body.url),
+      urlLabel: typeof body.urlLabel === 'string' && body.urlLabel.trim() ? body.urlLabel.trim() : null,
+      type,
+      isActive: body.isActive ? 1 : 0,
       startsAt: body.startsAt || null,
       expiresAt: body.expiresAt || null,
       updatedAt: new Date().toISOString()
     }).where(eq(announcements.id, parseInt(id))).returning();
+
+    if (!record) {
+      res.status(404).json({ error: 'Announcement not found.' });
+      return;
+    }
 
     await writeAuditLog({
       userId: req.userId,

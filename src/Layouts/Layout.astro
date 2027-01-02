@@ -7,6 +7,8 @@ import AuthModal from '../components/auth/AuthModal.astro';
 import { getAuthSession } from '../auth/guards';
 import { buildSEO, type SEOProps } from '../utils/seo'
 import AnnouncementBanner from '../components/AnnouncementBanner.tsx';
+import UploadLiquidWaveOverlay from '../components/upload-feedback/UploadLiquidWaveOverlay.tsx';
+import GDriveRestorePromptModal from '../components/gdrive-backup/GDriveRestorePromptModal.tsx';
 
 interface Props {
   title?: string;
@@ -250,12 +252,21 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
           ) : (
             <>
               <AuthGate when="signed-out">
-                <SignInTrigger redirectTo="/dashboard">
-                  <button type="button" class="topbar-btn">Sign In</button>
-                </SignInTrigger>
-                <SignUpTrigger redirectTo="/dashboard">
-                  <button type="button" class="topbar-btn topbar-btn--primary">Get Started</button>
-                </SignUpTrigger>
+                {__LABREPO_AUTH_PROVIDER__ === 'clerk' ? (
+                  <>
+                    <SignInTrigger redirectTo="/dashboard">
+                      <button type="button" class="topbar-btn">Sign In</button>
+                    </SignInTrigger>
+                    <SignUpTrigger redirectTo="/dashboard">
+                      <button type="button" class="topbar-btn topbar-btn--primary hide-mobile-xs">Get Started</button>
+                    </SignUpTrigger>
+                  </>
+                ) : (
+                  <>
+                    <a href="/login" class="topbar-btn">Sign In</a>
+                    <a href="/signup" class="topbar-btn topbar-btn--primary hide-mobile-xs">Get Started</a>
+                  </>
+                )}
               </AuthGate>
               <AuthGate when="signed-in">
                 <div style="display: flex; align-items: center; gap: 6px;">
@@ -290,12 +301,48 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
                       </div>
                     )}
                   </div>
+
+                  {!workspaceShell && (
+                    <button
+                      type="button"
+                      class="topbar-btn topbar-btn--icon mobile-nav-toggle"
+                      id="btn-mobile-nav"
+                      aria-label="Open menu"
+                      aria-expanded="false"
+                      aria-controls="mobile-nav-drawer"
+                    >
+                      <i class="bi bi-list" style="font-size: 1.15rem;"></i>
+                    </button>
+                  )}
                 </div>
               </AuthGate>
             </>
           )}
         </div>
       </header>
+    )}
+
+    {showNav && !workspaceShell && authSession.userId && (
+      <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile Navigation" hidden>
+        <a href="/dashboard" class:list={["mobile-nav-link", { "is-active": currentPath === '/dashboard' }]}>
+          <i class="bi bi-grid-1x2"></i>
+          <span>Workspace</span>
+        </a>
+        <a href="/circles" class:list={["mobile-nav-link", { "is-active": currentPath.startsWith('/circles') || currentPath.startsWith('/peers') }]}>
+          <i class="bi bi-chat-square-text-fill" style="color: #2563eb;"></i>
+          <span>Peers Chat</span>
+        </a>
+        <a href="/account" class:list={["mobile-nav-link", { "is-active": currentPath === '/account' }]}>
+          <i class="bi bi-gear"></i>
+          <span>Settings</span>
+        </a>
+        {isAdmin && (
+          <a href="/admin" class:list={["mobile-nav-link", { "is-active": currentPath === '/admin' }]}>
+            <i class="bi bi-shield-shaded"></i>
+            <span>Admin Panel</span>
+          </a>
+        )}
+      </nav>
     )}
 
     <main class={workspaceShell ? 'app-main--workspace' : (showNav ? 'app-main' : 'app-main--full')}>
@@ -320,7 +367,7 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
                 <li><a href="/status">Status</a></li>
                 <li><a href="/contact">Contact</a></li>
                 <li>
-                  <a href="https://github.com/csxtausif/labrepo" target="_blank" rel="noopener noreferrer">
+                  <a href="https://github.com/nodomainguy/labrepo" target="_blank" rel="noopener noreferrer">
                     GitHub ↗
                   </a>
                 </li>
@@ -330,7 +377,9 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
         </footer>
     )}
 
-    <AuthModal />
+    {__LABREPO_AUTH_PROVIDER__ === 'clerk' && <AuthModal />}
+    <UploadLiquidWaveOverlay client:load />
+    <GDriveRestorePromptModal client:load />
     <script src="../scripts/api.ts"></script>
     <script>
       import { api } from "../scripts/api";
@@ -355,6 +404,36 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
           localStorage.setItem('labrepo_theme', next);
           syncThemeIcon();
         });
+
+        const mobileNavBtn = document.getElementById('btn-mobile-nav');
+        const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
+        if (mobileNavBtn && mobileNavDrawer) {
+          const closeMobileNav = () => {
+            mobileNavDrawer.hidden = true;
+            mobileNavBtn.setAttribute('aria-expanded', 'false');
+            const icon = mobileNavBtn.querySelector('i');
+            if (icon) icon.className = 'bi bi-list';
+          };
+          mobileNavBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = mobileNavDrawer.hidden;
+            mobileNavDrawer.hidden = !willOpen;
+            mobileNavBtn.setAttribute('aria-expanded', String(willOpen));
+            const icon = mobileNavBtn.querySelector('i');
+            if (icon) icon.className = willOpen ? 'bi bi-x-lg' : 'bi bi-list';
+          });
+          document.addEventListener('click', (e) => {
+            if (!mobileNavDrawer.hidden && !mobileNavDrawer.contains(e.target as Node) && e.target !== mobileNavBtn) {
+              closeMobileNav();
+            }
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !mobileNavDrawer.hidden) closeMobileNav();
+          });
+          window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768 && !mobileNavDrawer.hidden) closeMobileNav();
+          }, { passive: true });
+        }
 
         const widget = document.getElementById('gdrive-topbar-widget');
         
@@ -822,6 +901,16 @@ const maxUploadSizeMb = Math.round(maxUploadSize / (1024 * 1024));
     transition: all 0.15s ease;
     white-space: nowrap;
     z-index: 1000;
+  }
+  @media (max-width: 540px) {
+    .gdrive-topbar-dropdown {
+      position: fixed;
+      top: calc(var(--preview-top, 52px) + 6px);
+      right: 12px;
+      left: 12px;
+      margin-top: 0;
+      white-space: normal;
+    }
   }
   .gdrive-topbar-widget:hover .gdrive-topbar-dropdown,
   .gdrive-topbar-widget.open .gdrive-topbar-dropdown {

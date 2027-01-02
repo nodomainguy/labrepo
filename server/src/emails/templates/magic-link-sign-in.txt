@@ -1,0 +1,20 @@
+labrepo
+----------------------------------------
+
+Sign in to LabRepo
+
+Hi {{user_name}},
+
+A passwordless sign-in was requested for your LabRepo account ({{user_email}}).
+
+Account email: {{user_email}}
+Expires in: {{expires_in}}
+
+Sign in to LabRepo: {{action_url}}
+
+Clicking the button above authenticates your session in LabRepo on the browser or device where you open it. This link is intended for your use only — do not forward or share this email with anyone, as anyone with the link can sign in to your account.
+
+This sign-in link expires in {{expires_in}} and can only be used once. If you did not request a sign-in link, you can safely ignore this email — no one can access your account without opening this link.
+
+----------------------------------------
+LabRepo / Account Security

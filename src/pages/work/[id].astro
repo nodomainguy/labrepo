@@ -2,6 +2,7 @@
 import Layout from '../../Layouts/Layout.astro'
 import ZoomPan from '../../components/ZoomPan.astro'
 import { NotebookIsland } from '../../components/NotebookIsland';
+import { CodeRunnerIsland } from '../../components/code-runner/CodeRunnerIsland';
 import { DocumentIsland } from '../../components/DocumentIsland';
 
 import { getAuthSession } from '../../auth/guards';
@@ -61,7 +62,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
     <div id="upload-modal" class="modal-overlay" style="display: none;">
       <div class="modal" style="max-width: 520px;">
         <h3 class="text-body-strong mb-4">Upload Files</h3>
-        <div class="drop-zone" id="drop-zone">
+        <div class="drop-zone" id="drop-zone" data-jerk>
           <div class="text-display-lg text-muted mb-2"><i class="bi bi-folder2-open"></i></div>
           <p class="text-body-strong mb-1">Drag & drop files here, or click to browse</p>
           <div class="upload-help-row">
@@ -75,8 +76,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             </div>
           </div>
           <p class="text-caption text-muted mt-2">Click the ? for the full supported file list.</p>
-          <input type="file" id="file-input" multiple style="display: none;" />
         </div>
+        <input type="file" id="file-input" multiple class="sr-only" />
         <div id="selected-files" class="mt-4" style="max-height: 240px; overflow-y: auto; overflow-x: hidden; padding-right: 8px;"></div>
         <div id="upload-progress" style="display: none;" class="mt-4">
           <div class="flex flex-col items-center justify-center">
@@ -138,6 +139,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         <div id="preview-notebook-container" class="hidden w-full h-full overflow-y-auto">
           <NotebookIsland client:load />
         </div>
+
+        <div id="preview-code-runner-container" class="hidden w-full h-full overflow-hidden">
+          <CodeRunnerIsland client:load />
+        </div>
         
         <div id="preview-document-container" class="hidden w-full h-full overflow-hidden">
           <DocumentIsland client:load />
@@ -186,6 +191,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         subjectLink.textContent = work.subject_name;
 
         const textExts = new Set(['ipynb','py','js','mjs','cjs','jsx','ts','tsx','c','cpp','h','hpp','java','kt','cs','go','rs','swift','php','rb','r','scala','sql','html','css','scss','json','yaml','yml','xml','md','txt','env','sh','bat','ps1','toml','ini','cfg','conf','log','dockerfile','tex','rtf']);
+        const runnableExts = new Set(['js','mjs','cjs','ts','html','css','py','sql','json','md','c','h','cpp','hpp','java','kt','cs','go','rs','php','rb','r','scala','swift','sh']);
         const imageExts = new Set(['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif']);
         const documentExts = new Set(['pdf', 'docx', 'xlsx', 'xls', 'csv']);
         const videoExts = new Set(['mp4', 'webm', 'ogg', 'mp3']);
@@ -235,13 +241,15 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             const isDoc = documentExts.has(file.extension);
             const isVideo = videoExts.has(file.extension);
             const isPreviewable = isText || isImage || isDoc || isVideo;
+            const isRunnable = runnableExts.has(String(file.extension || '').toLowerCase());
+            const safeName = String(file.filename || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             return `
-              <div class="store-utility-card animate-fade-in mb-4 px-6 py-4">
+              <div class="store-utility-card animate-fade-in mb-4 px-6 py-4" data-jerk>
                 <div class="flex items-center justify-between flex-wrap gap-4">
                   <div class="flex items-center gap-4 min-w-0" style="flex: 1 1 200px;">
                     <span class="text-display-lg text-muted">${isImage ? '<i class="bi bi-image"></i>' : isVideo ? '<i class="bi bi-play-circle"></i>' : isText ? '<i class="bi bi-file-earmark-code"></i>' : isDoc ? '<i class="bi bi-file-earmark-text"></i>' : '<i class="bi bi-box"></i>'}</span>
                     <div class="min-w-0">
-                      <div class="text-body-strong truncate">${file.filename}</div>
+                      <div class="text-body-strong truncate">${safeName}</div>
                       <div class="flex gap-4 items-center text-caption text-muted mt-1 flex-wrap">
                         <span class="btn--dark-utility p-1 rounded">.${file.extension}</span>
                         <span>${formatSize(file.sizeBytes || 0)}</span>
@@ -250,17 +258,22 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
                     </div>
                   </div>
                   <div class="flex gap-2 shrink-0 flex-wrap">
-                    ${isPreviewable ? `<button class="btn btn--secondary-pill btn-preview btn--sm" data-id="${file.id}" data-name="${file.filename}" data-ext="${file.extension}">Preview</button>` : ''}
-                    <button class="btn btn--secondary-pill btn-download-file btn--sm" data-id="${file.id}" data-name="${file.filename}"><i class="bi bi-download"></i></button>
-                    <button class="btn btn--ghost btn-delete-file btn--sm" data-id="${file.id}" data-name="${file.filename}" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
+                    ${isRunnable ? `<button class="btn btn--sm btn-run-code" data-id="${file.id}" data-name="${safeName}" data-ext="${file.extension}" title="Edit &amp; Run Code" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 9999px; font-weight: 600;"><i class="bi bi-play-fill"></i> Run</button>` : ''}
+                    ${isPreviewable ? `<button class="btn btn--secondary-pill btn-preview btn--sm" data-id="${file.id}" data-name="${safeName}" data-ext="${file.extension}">Preview</button>` : ''}
+                    <button class="btn btn--secondary-pill btn-download-file btn--sm" data-id="${file.id}" data-name="${safeName}"><i class="bi bi-download"></i></button>
+                    <button class="btn btn--ghost btn-delete-file btn--sm" data-id="${file.id}" data-name="${safeName}" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                   </div>
                 </div>
               </div>
             `;
           }).join('');
 
+          list.querySelectorAll('.btn-run-code').forEach((btn: any) => {
+            btn.addEventListener('click', () => openPreview(parseInt(btn.dataset.id), btn.dataset.name, btn.dataset.ext, true));
+          });
+
           list.querySelectorAll('.btn-preview').forEach((btn: any) => {
-            btn.addEventListener('click', () => openPreview(parseInt(btn.dataset.id), btn.dataset.name, btn.dataset.ext));
+            btn.addEventListener('click', () => openPreview(parseInt(btn.dataset.id), btn.dataset.name, btn.dataset.ext, false));
           });
 
           list.querySelectorAll('.btn-download-file').forEach((btn: any) => {
@@ -303,16 +316,18 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         let currentObjectUrl: string | null = null;
         let currentVideoPlayer: any = null;
 
-        async function openPreview(fileId: number, filename: string, ext: string) {
+        async function openPreview(fileId: number, filename: string, ext: string, openInRunner = false) {
           currentPreviewId = fileId;
           previewPanel.style.display = 'flex';
           document.body.classList.add('preview-open');
           document.getElementById('preview-filename')!.textContent = filename;
+          if (openInRunner) setFullscreen(true);
           
           const defaultContent = document.getElementById('preview-default-content')!;
           const zoomContainer = document.getElementById('preview-zoom-container') as any;
           const zoomSlot = document.getElementById('preview-zoom-slot-content')!;
           const notebookContainer = document.getElementById('preview-notebook-container')!;
+          const codeRunnerContainer = document.getElementById('preview-code-runner-container');
           const documentContainer = document.getElementById('preview-document-container')!;
           const videoContainer = document.getElementById('preview-video-container')!;
           
@@ -321,9 +336,11 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
           zoomContainer.classList.add('hidden');
           zoomSlot.innerHTML = '';
           notebookContainer.classList.add('hidden');
+          codeRunnerContainer?.classList.add('hidden');
           documentContainer.classList.add('hidden');
           videoContainer.classList.add('hidden');
           window.dispatchEvent(new Event('clear-notebook'));
+          window.dispatchEvent(new Event('clear-code'));
           window.dispatchEvent(new Event('clear-document'));
           
           if (zoomContainer.resetState) zoomContainer.resetState();
@@ -446,16 +463,48 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               .replace(/</g, '&lt;')
               .replace(/>/g, '&gt;');
 
+            codeRunnerContainer?.classList.add('hidden');
+            window.dispatchEvent(new Event('clear-code'));
+
             notebookContainer.classList.add('hidden');
             zoomContainer.classList.add('hidden');
             zoomSlot.innerHTML = '';
             defaultContent.classList.remove('hidden');
             
             defaultContent.innerHTML = `
-              <div style="width: 100%; height: 100%; overflow: auto; padding: 24px;">
-                <pre class="preview-code" style="margin: 0;"><code class="language-${lang}">${escaped}</code></pre>
+              <div style="display:flex; flex-direction:column; width:100%; height:100%;">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 16px; border-bottom:1px solid var(--color-divider); background:var(--color-surface-tile);">
+                  <span class="font-mono text-caption text-muted">${lang.toUpperCase()}</span>
+                  <button type="button" class="btn btn--primary btn--sm" id="work-open-code-runner">
+                    <i class="bi bi-play-fill"></i> Edit &amp; Run
+                  </button>
+                </div>
+                <div style="flex:1; width:100%; overflow:auto; padding:24px;">
+                  <pre class="preview-code" style="margin: 0;"><code class="language-${lang}">${escaped}</code></pre>
+                </div>
               </div>
             `;
+
+            const launchRunner = () => {
+              setFullscreen(true);
+              defaultContent.classList.add('hidden');
+              codeRunnerContainer?.classList.remove('hidden');
+              window.dispatchEvent(
+                new CustomEvent('preview-code', {
+                  detail: {
+                    fileId: result.file?.id ?? fileId,
+                    workId: result.file?.work_id ?? workId,
+                    filename: result.file?.filename ?? document.getElementById('preview-filename')?.textContent ?? 'file',
+                    extension: ext,
+                    contentType: result.file?.content_type,
+                    content: result.content,
+                    isShared: false,
+                  },
+                }),
+              );
+            };
+
+            document.getElementById('work-open-code-runner')?.addEventListener('click', launchRunner);
             
             const codeEl = defaultContent.querySelector('code');
             if (codeEl && (window as any).hljs) {
@@ -463,6 +512,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               if ((window as any).hljs.lineNumbersBlock) {
                 (window as any).hljs.lineNumbersBlock(codeEl);
               }
+            }
+
+            if (openInRunner && runnableExts.has(String(ext || '').toLowerCase())) {
+              launchRunner();
             }
           } catch (err: any) {
             defaultContent.classList.remove('hidden');
@@ -497,6 +550,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             currentVideoPlayer.dispose();
             currentVideoPlayer = null;
           }
+          document.getElementById('preview-code-runner-container')?.classList.add('hidden');
+          window.dispatchEvent(new Event('clear-code'));
           setFullscreen(false);
           previewPanel.style.display = 'none';
           document.body.classList.remove('preview-open');
@@ -506,6 +561,14 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             currentObjectUrl = null;
           }
         }
+
+        window.addEventListener('close-code-runner', () => {
+          document.getElementById('preview-code-runner-container')?.classList.add('hidden');
+          document.getElementById('preview-default-content')?.classList.remove('hidden');
+        });
+        window.addEventListener('labrepo:file-updated', () => {
+          loadFiles().catch(() => {});
+        });
 
         document.getElementById('preview-close')!.addEventListener('click', closePreview);
         document.getElementById('preview-fullscreen')!.addEventListener('click', () => {
@@ -609,9 +672,19 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         document.getElementById('btn-upload-more')!.addEventListener('click', openUploadModal);
         document.getElementById('btn-empty-upload')?.addEventListener('click', openUploadModal);
         document.getElementById('upload-cancel')!.addEventListener('click', () => { uploadModal.style.display = 'none'; });
-        uploadModal.addEventListener('click', (e) => { if (e.target === uploadModal) uploadModal.style.display = 'none'; });
+        let uploadPointerDownOnOverlay = false;
+        uploadModal.addEventListener('pointerdown', (e) => {
+          uploadPointerDownOnOverlay = e.target === uploadModal;
+        });
+        uploadModal.addEventListener('click', (e) => {
+          if (uploadPointerDownOnOverlay && e.target === uploadModal) uploadModal.style.display = 'none';
+          uploadPointerDownOnOverlay = false;
+        });
 
-        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('click', (e) => {
+          if ((e.target as HTMLElement).closest('button, .supported-files-help, .supported-files-popover')) return;
+          fileInput.click();
+        });
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drop-zone--active'); });
         dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('drop-zone--active'); });
         dropZone.addEventListener('drop', (e) => {
@@ -643,6 +716,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             }
 
             selectedFiles = [...selectedFiles, ...pickedFiles];
+            fileInput.value = '';
             renderSelected();
           }
         });
@@ -694,7 +768,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               uploadStats.textContent = `${formatSize(loaded)} / ${formatSize(totalBytes)}`;
               
               if (percent === 100) {
-                uploadStatus.textContent = `Processing & syncing to Google Drive...`;
+                uploadStatus.textContent = `Finalizing upload...`;
                 // Make it "half-cut" for the loading state (shows 25% of the circle)
                 progressCircle.style.strokeDashoffset = '75';
                 // Spin the entire SVG element

@@ -3,6 +3,7 @@ import Layout from "../Layouts/Layout.astro";
 import ZoomPan from "../components/ZoomPan.astro";
 import { NotebookIsland } from "../components/NotebookIsland";
 import { DocumentIsland } from "../components/DocumentIsland";
+import { CodeRunnerIsland } from "../components/code-runner/CodeRunnerIsland";
 import "../styles/dashboard-miller.css";
 
 import { getAuthSession } from "../auth/guards";
@@ -237,7 +238,8 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
         </div>
 
         <!-- Persistent Inline Upload Strip (Desktop) -->
-        <div id="inline-dropzone" class="inline-dropzone hide-mobile-grid" role="button" tabindex="0">
+        <input type="file" id="inline-file-input" multiple class="sr-only" />
+        <label for="inline-file-input" id="inline-dropzone" data-jerk class="inline-dropzone hide-mobile-grid" tabindex="0">
           <div class="inline-dropzone__left">
             <i class="bi bi-cloud-arrow-up"></i>
             <span class="truncate">
@@ -245,11 +247,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
             </span>
           </div>
           <span class="kbd-chip">MAX {maxUploadSizeMb}MB</span>
-          <input type="file" id="inline-file-input" multiple style="display: none;" />
-        </div>
+        </label>
 
         <!-- Inline Upload Progress -->
-        <div id="inline-upload-progress" class="inline-upload-progress" style="display: none;">
+        <div id="inline-upload-progress" data-jerk class="inline-upload-progress" style="display: none;">
           <div class="progress-track">
             <div id="inline-upload-bar" class="progress-fill" style="width: 0%;"></div>
           </div>
@@ -282,31 +283,31 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
 
           <div class="inspector-overview-scroll">
             <div class="ov-stats-grid">
-              <div class="ov-stat-cell">
+              <div class="ov-stat-cell" data-jerk>
                 <strong id="ov-stat-sessions">00</strong>
                 <span>Sessions</span>
               </div>
-              <div class="ov-stat-cell">
+              <div class="ov-stat-cell" data-jerk>
                 <strong id="ov-stat-subjects">00</strong>
                 <span>Subjects</span>
               </div>
-              <div class="ov-stat-cell">
+              <div class="ov-stat-cell" data-jerk>
                 <strong id="ov-stat-files">00</strong>
                 <span>Files</span>
               </div>
-              <div class="ov-stat-cell">
+              <div class="ov-stat-cell" data-jerk>
                 <strong id="ov-stat-storage">0 B</strong>
                 <span>Storage Used</span>
               </div>
             </div>
 
-            <div id="ov-dist-wrap" class="ov-card">
+            <div id="ov-dist-wrap" class="ov-card" data-jerk>
               <div class="ov-card-title">File Type Distribution</div>
               <div id="ov-dist-bar" class="dist-bar"></div>
               <div id="ov-dist-legend" class="dist-legend"></div>
             </div>
 
-            <div class="ov-card">
+            <div class="ov-card" data-jerk>
               <div class="ov-card-title">Recent Uploads</div>
               <div id="ov-recent-list" class="ov-recent-list"></div>
             </div>
@@ -360,6 +361,10 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
               <NotebookIsland client:load />
             </div>
 
+            <div id="inspector-code-runner-container" class="hidden w-full h-full overflow-hidden">
+              <CodeRunnerIsland client:load />
+            </div>
+
             <div id="inspector-document-container" class="hidden w-full h-full overflow-hidden">
               <DocumentIsland client:load />
             </div>
@@ -405,7 +410,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
           <li><a href="/security-and-moderation">Security</a></li>
           <li><a href="/status">Status</a></li>
           <li><a href="/contact">Contact</a></li>
-          <li><a href="https://github.com/csxtausif/labrepo" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+          <li><a href="https://github.com/nodomainguy/labrepo" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
         </ul>
       </nav>
     </footer>
@@ -576,11 +581,11 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || "1073741824",
       </div>
 
       <div id="qu-files-section">
-        <div id="qu-dropzone" class="drop-zone" style="padding: 18px;">
+        <input type="file" id="qu-file-input" multiple class="sr-only" />
+        <label for="qu-file-input" id="qu-dropzone" class="drop-zone" tabindex="0" style="padding: 18px;">
           <p class="text-body-strong mb-1">Tap to pick files or drop here</p>
           <p class="font-mono text-caption text-muted">Max {maxUploadSizeMb} MB total</p>
-          <input type="file" id="qu-file-input" multiple style="display: none;" />
-        </div>
+        </label>
         <div id="qu-selected-files" class="mt-3" style="max-height: 160px; overflow-y: auto;"></div>
       </div>
 

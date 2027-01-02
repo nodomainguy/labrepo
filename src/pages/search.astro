@@ -2,6 +2,7 @@
 import Layout from "../Layouts/Layout.astro";
 import ZoomPan from "../components/ZoomPan.astro";
 import { NotebookIsland } from "../components/NotebookIsland";
+import { CodeRunnerIsland } from "../components/code-runner/CodeRunnerIsland";
 import { DocumentIsland } from "../components/DocumentIsland";
 
 import { getAuthSession } from '../auth/guards';
@@ -108,6 +109,10 @@ if (!userId) {
         <div id="search-preview-notebook-container" class="hidden w-full h-full overflow-y-auto">
           <NotebookIsland client:only="react" />
         </div>
+
+        <div id="search-preview-code-runner-container" class="hidden w-full h-full overflow-hidden">
+          <CodeRunnerIsland client:only="react" />
+        </div>
         
         <div id="search-preview-document-container" class="hidden w-full h-full overflow-hidden">
           <DocumentIsland client:only="react" />
@@ -136,6 +141,8 @@ if (!userId) {
           c: 'c', h: 'c', hpp: 'cpp', cpp: 'cpp', java: 'java', kt: 'kotlin', cs: 'csharp', go: 'go', rs: 'rust', swift: 'swift', php: 'php', rb: 'ruby', r: 'r', scala: 'scala', sql: 'sql',
           html: 'html', css: 'css', scss: 'scss', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', md: 'markdown', txt: 'plaintext', csv: 'plaintext', env: 'plaintext', sh: 'bash', bat: 'batch', ps1: 'powershell', toml: 'toml', ini: 'ini', cfg: 'ini', conf: 'ini', log: 'plaintext', dockerfile: 'dockerfile', tex: 'latex', rtf: 'plaintext'
         };
+
+        const runnableExts = new Set(['js','mjs','cjs','ts','html','css','py','sql','json','md','c','h','cpp','hpp','java','kt','cs','go','rs','php','rb','r','scala','swift','sh']);
 
         const { authClient } = await import("../auth/client");
         await authClient.waitForReady();
@@ -236,13 +243,15 @@ if (!userId) {
                   const isDoc = documentExts.has(file.extension);
                   const isVideo = videoExts.has(file.extension);
                   const isPreviewable = isText || isImage || isDoc || isVideo;
+                  const isRunnable = runnableExts.has(String(file.extension || '').toLowerCase());
+                  const safeName = String(file.filename || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                   return `
               <div class="search-result store-utility-card animate-fade-in mb-4">
                 <a href="/work/${file.work_id}" class="search-result__details">
                   <div class="flex items-center gap-4 min-w-0">
                     <span class="text-display-lg text-muted">${isImage ? '<i class="bi bi-image"></i>' : isVideo ? '<i class="bi bi-play-circle"></i>' : isText ? '<i class="bi bi-file-earmark-code"></i>' : isDoc ? '<i class="bi bi-file-earmark-text"></i>' : '<i class="bi bi-box"></i>'}</span>
                     <div class="min-w-0">
-                      <div class="text-body-strong text-ink">${file.filename}</div>
+                      <div class="text-body-strong text-ink">${safeName}</div>
                       <div class="text-caption text-muted truncate">
                         ${file.session_name} › ${file.subject_name} › ${file.work_title}
                       </div>
@@ -253,9 +262,10 @@ if (!userId) {
                   <span class="btn--dark-utility p-1 rounded">.${file.extension}</span>
                   <span class="hide-mobile">${formatSize(file.size_bytes)}</span>
                   <span class="hide-mobile">${formatRelativeTime(file.created_at)}</span>
-                  ${isPreviewable ? `<button class="btn btn--secondary-pill btn--sm btn-search-preview" data-id="${file.id}" data-name="${file.filename}" data-ext="${file.extension}"><i class="bi bi-eye"></i> Preview</button>` : ''}
-                  <button class="btn btn--secondary-pill btn--sm btn-download-file" data-id="${file.id}" data-name="${file.filename}" title="Download"><i class="bi bi-download"></i></button>
-                  <button class="btn btn--ghost btn--sm btn-delete-file" data-id="${file.id}" data-name="${file.filename}" title="Delete" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
+                  ${isRunnable ? `<button class="btn btn--sm btn-search-run" data-id="${file.id}" data-name="${safeName}" data-ext="${file.extension}" title="Edit &amp; Run Code" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 9999px; font-weight: 600;"><i class="bi bi-play-fill"></i> Run</button>` : ''}
+                  ${isPreviewable ? `<button class="btn btn--secondary-pill btn--sm btn-search-preview" data-id="${file.id}" data-name="${safeName}" data-ext="${file.extension}"><i class="bi bi-eye"></i> Preview</button>` : ''}
+                  <button class="btn btn--secondary-pill btn--sm btn-download-file" data-id="${file.id}" data-name="${safeName}" title="Download"><i class="bi bi-download"></i></button>
+                  <button class="btn btn--ghost btn--sm btn-delete-file" data-id="${file.id}" data-name="${safeName}" title="Delete" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                 </div>
               </div>
             `;
@@ -288,8 +298,11 @@ if (!userId) {
           }
 
           container.innerHTML = html;
+          container.querySelectorAll(".btn-search-run").forEach((button: any) => {
+            button.addEventListener("click", () => openPreview(parseInt(button.dataset.id), button.dataset.name, button.dataset.ext, true));
+          });
           container.querySelectorAll(".btn-search-preview").forEach((button: any) => {
-            button.addEventListener("click", () => openPreview(parseInt(button.dataset.id), button.dataset.name, button.dataset.ext));
+            button.addEventListener("click", () => openPreview(parseInt(button.dataset.id), button.dataset.name, button.dataset.ext, false));
           });
           container.querySelectorAll(".btn-download-file").forEach((button: any) => {
             button.addEventListener("click", async () => {
@@ -329,16 +342,18 @@ if (!userId) {
         let currentPreviewId: number | null = null;
         let currentObjectUrl: string | null = null;
 
-        async function openPreview(fileId: number, filename: string, extension: string) {
+        async function openPreview(fileId: number, filename: string, extension: string, openInRunner = false) {
           currentPreviewId = fileId;
           previewPanel.style.display = "flex";
           document.body.classList.add("preview-open");
           document.getElementById("search-preview-filename")!.textContent = filename;
+          if (openInRunner) setSearchFullscreen(true);
           
           const defaultContent = document.getElementById("search-preview-default-content")!;
           const zoomContainer = document.getElementById("search-preview-zoom-container") as any;
           const zoomSlot = document.getElementById("search-preview-zoom-slot-content")!;
           const notebookContainer = document.getElementById("search-preview-notebook-container")!;
+          const codeRunnerContainer = document.getElementById("search-preview-code-runner-container");
           const documentContainer = document.getElementById("search-preview-document-container")!;
           const videoContainer = document.getElementById("search-preview-video-container")!;
           
@@ -347,9 +362,11 @@ if (!userId) {
           zoomContainer.classList.add('hidden');
           zoomSlot.innerHTML = '';
           notebookContainer.classList.add('hidden');
+          codeRunnerContainer?.classList.add('hidden');
           documentContainer.classList.add('hidden');
           videoContainer.classList.add('hidden');
           window.dispatchEvent(new Event('clear-notebook'));
+          window.dispatchEvent(new Event('clear-code'));
           window.dispatchEvent(new Event('clear-document'));
           
           if (zoomContainer.resetState) zoomContainer.resetState();
@@ -468,20 +485,56 @@ if (!userId) {
 
             const escaped = result.content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             
+            codeRunnerContainer?.classList.add("hidden");
+            window.dispatchEvent(new Event("clear-code"));
+
             notebookContainer.classList.add('hidden');
             zoomContainer.classList.add('hidden');
             zoomSlot.innerHTML = '';
             defaultContent.classList.remove('hidden');
             
             defaultContent.innerHTML = `
-              <div style="width: 100%; height: 100%; overflow: auto; padding: 24px;">
-                <pre class="search-preview-code" style="margin: 0;"><code class="language-${langMap[extension] || 'plaintext'}">${escaped}</code></pre>
+              <div style="display:flex; flex-direction:column; width:100%; height:100%;">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 16px; border-bottom:1px solid var(--color-divider); background:var(--color-surface-tile);">
+                  <span class="font-mono text-caption text-muted">${(langMap[extension] || 'plaintext').toUpperCase()}</span>
+                  <button type="button" class="btn btn--primary btn--sm" id="search-open-code-runner">
+                    <i class="bi bi-play-fill"></i> Edit &amp; Run
+                  </button>
+                </div>
+                <div style="flex:1; width:100%; overflow:auto; padding:24px;">
+                  <pre class="search-preview-code" style="margin: 0;"><code class="language-${langMap[extension] || 'plaintext'}">${escaped}</code></pre>
+                </div>
               </div>
             `;
+
+            const launchRunner = () => {
+              setSearchFullscreen(true);
+              defaultContent.classList.add("hidden");
+              codeRunnerContainer?.classList.remove("hidden");
+              window.dispatchEvent(
+                new CustomEvent("preview-code", {
+                  detail: {
+                    fileId: result.file?.id ?? fileId,
+                    workId: result.file?.work_id,
+                    filename: result.file?.filename ?? document.getElementById("search-preview-filename")?.textContent ?? "file",
+                    extension,
+                    contentType: result.file?.content_type,
+                    content: result.content,
+                    isShared: false,
+                  },
+                }),
+              );
+            };
+
+            document.getElementById("search-open-code-runner")?.addEventListener("click", launchRunner);
             
             const code = defaultContent.querySelector("code");
             if (code && (window as any).hljs) {
               (window as any).hljs.highlightElement(code);
+            }
+
+            if (openInRunner && runnableExts.has(String(extension || '').toLowerCase())) {
+              launchRunner();
             }
           } catch (error: any) {
             defaultContent.classList.remove('hidden');
@@ -516,6 +569,8 @@ if (!userId) {
             (window as any).currentSearchVideoPlayer.dispose();
             (window as any).currentSearchVideoPlayer = null;
           }
+          document.getElementById("search-preview-code-runner-container")?.classList.add("hidden");
+          window.dispatchEvent(new Event("clear-code"));
           setSearchFullscreen(false);
           previewPanel.style.display = "none"; 
           document.body.classList.remove("preview-open");
@@ -525,6 +580,10 @@ if (!userId) {
             currentObjectUrl = null;
           }
         }
+        window.addEventListener("close-code-runner", () => {
+          document.getElementById("search-preview-code-runner-container")?.classList.add("hidden");
+          document.getElementById("search-preview-default-content")?.classList.remove("hidden");
+        });
         document.getElementById("search-preview-close")!.addEventListener("click", closePreview);
         document.getElementById("search-preview-fullscreen")!.addEventListener("click", () => {
           setSearchFullscreen(!searchIsFullscreen);

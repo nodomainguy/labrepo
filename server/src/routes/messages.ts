@@ -6,6 +6,7 @@ import { EventEmitter } from 'events';
 import { getIo } from '../socket.js';
 
 import type { StorageResolverFn } from './files.js';
+import { deleteFileFromStorage } from '../services/upload.service.js';
 
 // Simple event emitter for SSE
 export const chatEmitter = new EventEmitter();
@@ -336,7 +337,7 @@ messageRoutes.delete('/api/messages/:messageId/exhaust', async (req, res) => {
            if (fileRecord) {
               const storage = await resolveStorage(fileRecord.userId);
               try {
-                await storage.delete(fileRecord.storageKey || (fileRecord as any).storage_key);
+                await deleteFileFromStorage(storage, fileRecord);
               } catch (e) {
                 console.error('Failed to delete exhausted file from storage', e);
               }

@@ -71,6 +71,27 @@
       "when": 1798819381434,
       "tag": "0009_better_auth_username",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798873384487,
+      "tag": "0010_hesitant_catseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798875312641,
+      "tag": "0011_dizzy_nova",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798884958558,
+      "tag": "0012_illegal_stellaris",
+      "breakpoints": true
     }
   ]
 }

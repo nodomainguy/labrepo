@@ -4,25 +4,12 @@ import cors from 'cors';
 import { initDatabase, closeDatabase } from './db/runtime.js';
 import { startCleanupJob } from './jobs/cleanup.js';
 import { getSecurityConfig } from './services/config.service.js';
+import { getCorsOrigins } from './utils/cors.js';
 
 const app = express();
 const PORT = parseInt(process.env.API_PORT || '3001', 10);
 const HOST = process.env.API_HOST || '0.0.0.0';
 const securityConfig = getSecurityConfig();
-
-// Determine CORS origins
-function getCorsOrigins(): string[] {
-  const envOrigins = process.env.CORS_ORIGINS;
-  if (envOrigins) {
-    return envOrigins.split(',').map((o) => o.trim()).filter(Boolean);
-  }
-  return [
-    'http://localhost:4321',
-    'http://localhost:3000',
-    'http://127.0.0.1:4321',
-    'http://127.0.0.1:3000',
-  ];
-}
 
 const corsOrigins = getCorsOrigins();
 app.use(cors({
@@ -69,12 +56,15 @@ app.get('/health', async (req, res) => {
 });
 
 import { createPublicRoutes } from './routes/public.js';
-import { userRoutes } from './routes/user.js';
+import { createUserRoutes } from './routes/user.js';
 import { searchRoutes } from './routes/search.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { subjectRoutes } from './routes/subjects.js';
 import { workRoutes } from './routes/works.js';
 import { createFileRoutes } from './routes/files.js';
+import { createUploadRoutes } from './routes/uploads.js';
+import { createBackupRoutes } from './routes/backup.js';
+import { createCodeRunnerRoutes } from './routes/code-runner.js';
 import { createDownloadRoutes } from './routes/download.js';
 import { createRecycleBinRoutes } from './routes/recycle-bin.js';
 import { createAdminRoutes } from './routes/admin.js';
@@ -112,13 +102,16 @@ function registerAppRoutes() {
   // Apply auth middleware to all subsequent routes
   app.use(authMiddleware);
 
-  app.use(userRoutes);
+  app.use(createUserRoutes(fallbackStorage));
   app.use(friendRoutes);
   app.use(searchRoutes);
   app.use(sessionRoutes);
   app.use(subjectRoutes);
   app.use(workRoutes);
   app.use(createFileRoutes(resolveStorage));
+  app.use(createUploadRoutes(resolveStorage));
+  app.use(createBackupRoutes());
+  app.use(createCodeRunnerRoutes());
   app.use(createDownloadRoutes(resolveStorage));
   app.use(createRecycleBinRoutes(resolveStorage));
   app.use(createShareRoutes(resolveStorage));

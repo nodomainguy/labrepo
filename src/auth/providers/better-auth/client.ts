@@ -131,22 +131,20 @@ class BetterAuthClientAdapter implements ClientAuthAdapter {
 
   openSignIn(opts?: { redirectTo?: string }): void {
     const redirectTo = opts?.redirectTo || '/dashboard';
-    const openFn = (window as any).__labrepo_open_auth_modal;
-    if (typeof openFn === 'function') {
-      openFn('sign-in', redirectTo);
-      return;
-    }
-    window.location.href = `/login?redirect=${encodeURIComponent(redirectTo)}`;
+    const target =
+      redirectTo === '/dashboard'
+        ? '/login'
+        : `/login?redirect=${encodeURIComponent(redirectTo)}`;
+    window.location.href = target;
   }
 
   openSignUp(opts?: { redirectTo?: string }): void {
     const redirectTo = opts?.redirectTo || '/dashboard';
-    const openFn = (window as any).__labrepo_open_auth_modal;
-    if (typeof openFn === 'function') {
-      openFn('sign-up', redirectTo);
-      return;
-    }
-    window.location.href = `/signup?redirect=${encodeURIComponent(redirectTo)}`;
+    const target =
+      redirectTo === '/dashboard'
+        ? '/signup'
+        : `/signup?redirect=${encodeURIComponent(redirectTo)}`;
+    window.location.href = target;
   }
 
   async signOut(opts?: { redirectTo?: string }): Promise<void> {

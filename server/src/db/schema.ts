@@ -12,22 +12,39 @@ import { sql } from 'drizzle-orm';
 const nowIso = sql`to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 // ─── Users ────────────────────────────────────────────
-export const users = pgTable('users', {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  // Physical column stays `clerk_id` for zero-downtime compatibility with existing databases.
-  authId: text('clerk_id').notNull().unique(),
-  onboardingCompleted: integer('onboarding_completed').notNull().default(0),
-  uploadsSuspended: integer('uploads_suspended').notNull().default(0),
-  suspensionReason: text('suspension_reason'),
-  allowedExtensions: text('allowed_extensions'),
-  gdriveRefreshToken: text('gdrive_refresh_token'),
-  gdriveConnectedAt: text('gdrive_connected_at'),
-  gdriveEmail: text('gdrive_email'),
-  bio: text('bio'),
-  requireUploadApproval: integer('require_upload_approval').notNull().default(0),
-  createdAt: text('created_at').notNull().default(nowIso),
-  updatedAt: text('updated_at').notNull().default(nowIso),
-});
+export const users = pgTable(
+  'users',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    // Physical column stays `clerk_id` for zero-downtime compatibility with existing databases.
+    authId: text('clerk_id').notNull().unique(),
+    onboardingCompleted: integer('onboarding_completed').notNull().default(0),
+    uploadsSuspended: integer('uploads_suspended').notNull().default(0),
+    suspensionReason: text('suspension_reason'),
+    allowedExtensions: text('allowed_extensions'),
+    gdriveRefreshToken: text('gdrive_refresh_token'),
+    gdriveConnectedAt: text('gdrive_connected_at'),
+    gdriveEmail: text('gdrive_email'),
+    gdriveBackupFrequency: text('gdrive_backup_frequency').notNull().default('manual'),
+    gdriveLastBackupAt: text('gdrive_last_backup_at'),
+    gdriveLastBackupStatus: text('gdrive_last_backup_status'),
+    gdriveLastBackupError: text('gdrive_last_backup_error'),
+    gdriveLastBackupFileId: text('gdrive_last_backup_file_id'),
+    gdriveLastBackupSizeBytes: integer('gdrive_last_backup_size_bytes'),
+    gdriveNextBackupAt: text('gdrive_next_backup_at'),
+    gdriveRestorePromptPending: integer('gdrive_restore_prompt_pending').notNull().default(0),
+    bio: text('bio'),
+    requireUploadApproval: integer('require_upload_approval').notNull().default(0),
+    createdAt: text('created_at').notNull().default(nowIso),
+    updatedAt: text('updated_at').notNull().default(nowIso),
+  },
+  (table) => [
+    check(
+      'users_gdrive_backup_frequency_check',
+      sql`${table.gdriveBackupFrequency} IN ('manual', 'daily', 'weekly', 'monthly')`,
+    ),
+  ],
+);
 
 
 // ─── Academic Sessions ────────────────────────────────
@@ -101,12 +118,53 @@ export const files = pgTable(
     extension: text('extension').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     storageKey: text('storage_key').notNull(),
+    gdriveFileId: text('gdrive_file_id'),
     contentType: text('content_type').notNull().default('application/octet-stream'),
     createdAt: text('created_at').notNull().default(nowIso),
   },
   (table) => [
     index('idx_files_work').on(table.workId),
     index('idx_files_user').on(table.userId),
+  ],
+);
+
+// ─── Pending Direct Uploads ───────────────────────────
+export const pendingUploads = pgTable(
+  'pending_uploads',
+  {
+    id: text('id').primaryKey(),
+    batchId: text('batch_id').notNull(),
+    kind: text('kind').notNull(),
+    uploaderId: text('uploader_id').notNull(),
+    targetOwnerId: text('target_owner_id').notNull(),
+    workId: integer('work_id')
+      .notNull()
+      .references(() => works.id, { onDelete: 'cascade' }),
+    friendId: text('friend_id'),
+    filename: text('filename').notNull(),
+    sanitizedFilename: text('sanitized_filename').notNull(),
+    extension: text('extension').notNull(),
+    contentType: text('content_type').notNull(),
+    expectedSizeBytes: integer('expected_size_bytes').notNull(),
+    maxAllowedBytes: integer('max_allowed_bytes').notNull(),
+    storageKey: text('storage_key').notNull(),
+    gdriveFolderId: text('gdrive_folder_id').notNull(),
+    existingDriveFileId: text('existing_drive_file_id'),
+    sessionUri: text('session_uri').notNull(),
+    driveFileId: text('drive_file_id'),
+    status: text('status').notNull().default('pending'),
+    createdAt: text('created_at').notNull().default(nowIso),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (table) => [
+    index('idx_pending_uploads_uploader_status').on(table.uploaderId, table.status),
+    index('idx_pending_uploads_batch').on(table.batchId),
+    index('idx_pending_uploads_expires').on(table.expiresAt),
+    check('pending_uploads_kind_check', sql`${table.kind} IN ('work_file', 'share_file')`),
+    check(
+      'pending_uploads_status_check',
+      sql`${table.status} IN ('pending', 'completed', 'aborted', 'expired', 'failed')`,
+    ),
   ],
 );
 
@@ -220,7 +278,7 @@ export const announcements = pgTable(
     message: text('message').notNull(),
     url: text('url'),
     urlLabel: text('url_label'),
-    type: text('type').notNull().default('info'), // info, success, warning, critical
+    type: text('type').notNull().default('info'), // info, update, success, warning, maintenance, critical
     isActive: integer('is_active').notNull().default(1),
     startsAt: text('starts_at'),
     expiresAt: text('expires_at'),
@@ -230,7 +288,10 @@ export const announcements = pgTable(
   },
   (table) => [
     index('idx_announcements_active').on(table.isActive),
-    check('announcements_type_check', sql`${table.type} IN ('info', 'success', 'warning', 'critical')`),
+    check(
+      'announcements_type_check',
+      sql`${table.type} IN ('info', 'update', 'success', 'warning', 'maintenance', 'critical')`,
+    ),
   ],
 );
 

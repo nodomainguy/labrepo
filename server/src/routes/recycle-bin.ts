@@ -3,6 +3,7 @@ import { getDb } from '../db/runtime.js';
 import { recycleBin, academicSessions, subjects, works, files } from '../db/schema.js';
 import type { StorageResolverFn } from './files.js';
 import { updateUserUsage } from '../services/usage.service.js';
+import { deleteFileFromStorage } from '../services/upload.service.js';
 import { eq, and, sql } from 'drizzle-orm';
 import { requireNotSuspendedMiddleware } from '../auth/suspension.js';
 
@@ -146,7 +147,7 @@ export function createRecycleBinRoutes(resolveStorage: StorageResolverFn) {
       for (const file of filesToDelete) {
         try {
           if (storage) {
-            await storage.delete(file.storageKey || file.storage_key);
+            await deleteFileFromStorage(storage, file);
           }
           storageDelta -= (file.sizeBytes || file.size_bytes || 0);
           fileDelta -= 1;
@@ -206,9 +207,9 @@ async function restoreSession(tx: any, data: any): Promise<void> {
   if (fls) {
     for (const file of fls) {
       await tx.execute(sql`
-        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, content_type, created_at)
+        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, gdrive_file_id, content_type, created_at)
         OVERRIDING SYSTEM VALUE
-        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
+        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.gdrive_file_id ?? file.gdriveFileId ?? null}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
       `);
     }
   }
@@ -241,9 +242,9 @@ async function restoreSubject(tx: any, data: any): Promise<void> {
   if (fls) {
     for (const file of fls) {
       await tx.execute(sql`
-        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, content_type, created_at)
+        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, gdrive_file_id, content_type, created_at)
         OVERRIDING SYSTEM VALUE
-        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
+        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.gdrive_file_id ?? file.gdriveFileId ?? null}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
       `);
     }
   }
@@ -266,9 +267,9 @@ async function restoreWork(tx: any, data: any): Promise<void> {
   if (fls) {
     for (const file of fls) {
       await tx.execute(sql`
-        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, content_type, created_at)
+        INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, gdrive_file_id, content_type, created_at)
         OVERRIDING SYSTEM VALUE
-        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
+        VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.gdrive_file_id ?? file.gdriveFileId ?? null}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
       `);
     }
   }
@@ -283,9 +284,9 @@ async function restoreFile(tx: any, data: any): Promise<void> {
   }
 
   await tx.execute(sql`
-    INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, content_type, created_at)
+    INSERT INTO files (id, work_id, user_id, filename, sanitized_filename, extension, size_bytes, storage_key, gdrive_file_id, content_type, created_at)
     OVERRIDING SYSTEM VALUE
-    VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
+    VALUES (${file.id}, ${file.work_id || file.workId}, ${file.user_id || file.userId}, ${file.filename}, ${file.sanitized_filename || file.sanitizedFilename}, ${file.extension}, ${file.size_bytes || file.sizeBytes}, ${file.storage_key || file.storageKey}, ${file.gdrive_file_id ?? file.gdriveFileId ?? null}, ${file.content_type || file.contentType}, ${file.created_at || file.createdAt})
   `);
 }
 

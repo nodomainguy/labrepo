@@ -89,7 +89,7 @@ const attributions = [
         <div class="min-w-0 lg:col-span-9">
           <div class="lp-mono inline-flex max-w-full items-center gap-2 border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-[#52525B]">
             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]"></span>
-            <span>OPEN SOURCE • BRING YOUR OWN STORAGE • E2EE PEERS</span>
+            <span>OPEN SOURCE • GOOGLE DRIVE BYOS • CODE RUNNER • E2EE PEERS</span>
           </div>
 
           <h1 class="mt-7 text-4xl font-extrabold tracking-[-0.045em] text-[#09090B] sm:text-6xl sm:leading-[0.98]">
@@ -98,7 +98,7 @@ const attributions = [
           </h1>
 
           <p class="mt-6 max-w-2xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
-            <span class="lp-wordmark text-[#09090B]">labrepo</span> organizes semester practicals, source code, terminal outputs, and viva records into one calm workspace—while keeping every file inside your own Google Drive, with end-to-end encrypted Peers chat for collaboration.
+            <span class="lp-wordmark text-[#09090B]">labrepo</span> organizes semester practicals, source code, terminal outputs, and viva records into one calm workspace—with a built-in sandboxed Code Runner, files stored directly in your own Google Drive, and end-to-end encrypted Peers chat.
           </p>
 
           <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -116,7 +116,7 @@ const attributions = [
             </a>
 
             <a
-              href="https://github.com/csxtausif/labrepo"
+              href="https://github.com/nodomainguy/labrepo"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-2 border border-[#E4E4E7] bg-white px-6 py-3 text-sm font-semibold text-[#09090B] transition-colors hover:border-[#09090B]"
@@ -139,6 +139,10 @@ const attributions = [
             <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
               <dt class="lp-mono uppercase text-[#71717A]">Scope</dt>
               <dd class="lp-mono font-medium text-[#09090B]">drive.file</dd>
+            </div>
+            <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
+              <dt class="lp-mono uppercase text-[#71717A]">Code Runner</dt>
+              <dd class="font-semibold text-[#09090B]">20+ Languages</dd>
             </div>
             <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
               <dt class="lp-mono uppercase text-[#71717A]">Peers</dt>
@@ -193,8 +197,115 @@ const attributions = [
     </div>
   </section>
 
+  <!-- Code Runner Showcase Section -->
+  <section id="code-runner" class="scroll-mt-24 border-t border-[#E4E4E7] bg-[#FAFAFA] py-20 sm:py-24">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+        <div class="lg:col-span-6">
+          <p class="lp-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#DC2626]">
+            Built-In Sandboxed Code Runner
+          </p>
+          <h2 class="mt-3 text-3xl font-bold tracking-[-0.035em] text-[#09090B] sm:text-4xl">
+            Edit and run lab code right inside your workspace.
+          </h2>
+        </div>
+        <p class="text-base text-[#52525B] lg:col-span-6">
+          No local compilers, no broken PATH variables, and no external execution APIs. Run directly from any file row or preview—with instant side-by-side editor and light/dark terminal output.
+        </p>
+      </div>
+
+      <!-- Interactive Preview Frame -->
+      <div class="mt-10 border border-[#E4E4E7] bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5">
+          <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Sample languages">
+            <button type="button" class="cr-demo-tab is-active lp-mono px-3 py-1.5 text-xs font-semibold" data-cr-tab="python" role="tab" aria-selected="true">main.py</button>
+            <button type="button" class="cr-demo-tab lp-mono px-3 py-1.5 text-xs font-semibold" data-cr-tab="ts" role="tab" aria-selected="false">sort.ts</button>
+            <button type="button" class="cr-demo-tab lp-mono px-3 py-1.5 text-xs font-semibold" data-cr-tab="cpp" role="tab" aria-selected="false">dijkstra.cpp</button>
+            <button type="button" class="cr-demo-tab lp-mono px-3 py-1.5 text-xs font-semibold" data-cr-tab="sql" role="tab" aria-selected="false">schema.sql</button>
+          </div>
+          <div class="lp-mono flex items-center gap-2 text-[11px] font-semibold text-emerald-700">
+            <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+            <span id="cr-demo-badge">Browser Sandbox · Zero egress</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 divide-y divide-[#E4E4E7] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <!-- Editor Side -->
+          <div class="bg-white p-5 lg:col-span-7">
+            <div class="lp-mono mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-[#71717A]">
+              <span>Editor · Split View</span>
+              <span id="cr-demo-lang">Python 3</span>
+            </div>
+            <pre class="lp-mono overflow-x-auto text-[12.5px] leading-relaxed text-[#09090B]" id="cr-demo-code">def mean_stddev(samples):
+    mean = sum(samples) / len(samples)
+    var = sum((x - mean) ** 2 for x in samples) / len(samples)
+    return mean, var ** 0.5
+
+readings = [12.4, 12.6, 12.5, 12.3, 12.7]
+mu, sigma = mean_stddev(readings)
+print(f"mean  = &#123;mu:.3f&#125; V")
+print(f"sigma = &#123;sigma:.3f&#125; V")</pre>
+          </div>
+
+          <!-- Terminal Output Side -->
+          <div class="bg-[#0D1117] p-5 text-[#E6EDF3] lg:col-span-5">
+            <div class="lp-mono mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-[#8B949E]">
+              <span>Terminal Output · Flat</span>
+              <span class="text-emerald-400">exit 0 · 42 ms</span>
+            </div>
+            <pre class="lp-mono overflow-x-auto text-[12.5px] leading-relaxed text-[#E6EDF3]" id="cr-demo-output">mean  = 12.500 V
+sigma = 0.141 V</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supported Languages Matrix -->
+      <div class="mt-6 grid grid-cols-1 gap-px border border-[#E4E4E7] bg-[#E4E4E7] lg:grid-cols-2">
+        <div class="bg-white p-6">
+          <div class="flex items-center justify-between gap-2">
+            <span class="lp-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">Browser Sandbox</span>
+            <span class="lp-mono text-[11px] text-[#71717A]">Runs client-side</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {["JavaScript", "TypeScript", "Python", "SQL", "HTML", "CSS", "JSON", "Markdown"].map((lang) => (
+              <span class="lp-mono border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-xs font-medium text-[#09090B]">{lang}</span>
+            ))}
+          </div>
+        </div>
+
+        <div class="bg-white p-6">
+          <div class="flex items-center justify-between gap-2">
+            <span class="lp-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#DC2626]">Isolated Self-Hosted Sandbox</span>
+            <span class="lp-mono text-[11px] text-[#71717A]">Piston · No network</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {["C", "C++", "Java", "Kotlin", "C#", "Go", "Rust", "PHP", "Ruby", "R", "Scala", "Swift", "Shell"].map((lang) => (
+              <span class="lp-mono border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-xs font-medium text-[#09090B]">{lang}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Guarantees -->
+      <div class="mt-6 grid grid-cols-1 gap-px border border-[#E4E4E7] bg-[#E4E4E7] sm:grid-cols-3">
+        <div class="bg-white p-5">
+          <div class="lp-mono text-[11px] font-semibold uppercase tracking-wider text-[#09090B]">Instant Execution</div>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">Launch straight from any file row with resizable side-by-side editing and light/dark terminal output.</p>
+        </div>
+        <div class="bg-white p-5">
+          <div class="lp-mono text-[11px] font-semibold uppercase tracking-wider text-[#09090B]">Zero Local Setup</div>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">Run labs on any laptop, tablet, or phone without installing SDKs, virtual environments, or compilers.</p>
+        </div>
+        <div class="bg-white p-5">
+          <div class="lp-mono text-[11px] font-semibold uppercase tracking-wider text-[#09090B]">Private &amp; Ephemeral</div>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">Your code never leaves to any external service and is never stored or retained after execution finishes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Architecture & Privacy Trust Strip -->
-  <section id="byos-e2ee" class="scroll-mt-24 border-t border-[#E4E4E7] bg-[#FAFAFA] py-20 sm:py-24">
+  <section id="byos-e2ee" class="scroll-mt-24 border-t border-[#E4E4E7] bg-white py-20 sm:py-24">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 border border-[#E4E4E7] bg-white divide-y divide-[#E4E4E7] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <!-- BYOS Card -->
@@ -298,12 +409,12 @@ const attributions = [
           </div>
 
           <a
-            href="https://github.com/csxtausif/labrepo"
+            href="https://github.com/nodomainguy/labrepo"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex shrink-0 items-center justify-center gap-2 bg-[#09090B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626]"
           >
-            <span>Inspect csxtausif/labrepo</span>
+            <span>Inspect nodomainguy/labrepo</span>
             <span aria-hidden="true">↗</span>
           </a>
         </div>
@@ -336,4 +447,76 @@ const attributions = [
       </div>
     </div>
   </section>
+
+  <style>
+    .cr-demo-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #52525b;
+      cursor: pointer;
+    }
+    .cr-demo-tab:hover {
+      color: #09090b;
+      background: #f4f4f5;
+    }
+    .cr-demo-tab.is-active {
+      border-color: #09090b;
+      background: #09090b;
+      color: #ffffff;
+    }
+  </style>
+
+  <script is:inline>
+    (function () {
+      var samples = {
+        python: {
+          lang: "Python 3",
+          badge: "Browser Sandbox · Zero egress",
+          code: 'def mean_stddev(samples):\n    mean = sum(samples) / len(samples)\n    var = sum((x - mean) ** 2 for x in samples) / len(samples)\n    return mean, var ** 0.5\n\nreadings = [12.4, 12.6, 12.5, 12.3, 12.7]\nmu, sigma = mean_stddev(readings)\nprint(f"mean  = {mu:.3f} V")\nprint(f"sigma = {sigma:.3f} V")',
+          out: "mean  = 12.500 V\nsigma = 0.141 V",
+        },
+        ts: {
+          lang: "TypeScript",
+          badge: "Browser Sandbox · Zero egress",
+          code: "const scores: number[] = [72, 95, 88, 61, 90];\nconst sorted = [...scores].sort((a, b) => b - a);\nconsole.log('Sorted:', sorted.join(', '));\nconsole.log('Top score:', sorted[0]);",
+          out: "Sorted: 95, 90, 88, 72, 61\nTop score: 95",
+        },
+        cpp: {
+          lang: "C++ 17",
+          badge: "Piston Sandbox · No network",
+          code: '#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> dist = {0, 4, 7, 12};\n    for (size_t i = 0; i < dist.size(); ++i) {\n        std::cout << "node " << i << ": " << dist[i] << "\\n";\n    }\n}',
+          out: "node 0: 0\nnode 1: 4\nnode 2: 7\nnode 3: 12",
+        },
+        sql: {
+          lang: "SQLite / SQL",
+          badge: "Browser Sandbox · Zero egress",
+          code: "CREATE TABLE labs (id INT, subject TEXT, score INT);\nINSERT INTO labs VALUES (1, 'OS', 94), (2, 'DBMS', 91);\nSELECT subject, score FROM labs ORDER BY score DESC;",
+          out: "subject | score\n--------+------\nOS      | 94\nDBMS    | 91",
+        },
+      };
+
+      var codeEl = document.getElementById("cr-demo-code");
+      var outEl = document.getElementById("cr-demo-output");
+      var langEl = document.getElementById("cr-demo-lang");
+      var badgeEl = document.getElementById("cr-demo-badge");
+      var tabs = document.querySelectorAll("[data-cr-tab]");
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var key = tab.getAttribute("data-cr-tab");
+          var sample = samples[key];
+          if (!sample) return;
+          tabs.forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", String(active));
+          });
+          if (codeEl) codeEl.textContent = sample.code;
+          if (outEl) outEl.textContent = sample.out;
+          if (langEl) langEl.textContent = sample.lang;
+          if (badgeEl) badgeEl.textContent = sample.badge;
+        });
+      });
+    })();
+  </script>
 </Layout>

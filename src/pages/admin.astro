@@ -212,9 +212,11 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                   <label class="form-label text-muted text-sm font-medium mb-1">Type</label>
                   <select id="announcement-type" class="input w-full">
                     <option value="info">Info</option>
-                    <option value="success">Success</option>
+                    <option value="update">Update</option>
                     <option value="warning">Warning</option>
-                    <option value="critical">Critical</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="success">Success (legacy)</option>
+                    <option value="critical">Critical (legacy)</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -441,6 +443,21 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               </div>
               <p class="text-caption text-muted mt-2">Override with the <code>ALLOWED_FILE_TYPES</code> environment variable (comma-separated).</p>
             </div>
+
+            <!-- Platform Architecture Info (Read-only) -->
+            <div class="admin-learn-card">
+              <div class="admin-learn-card__header">
+                <div class="admin-learn-card__icon admin-learn-card__icon--info"><i class="bi bi-layers"></i></div>
+                <h3>Current platform info</h3>
+              </div>
+              <p>Summary of active platform behaviors reflected across LabRepo:</p>
+              <ul class="admin-learn-card__list">
+                <li><i class="bi bi-cloud-check"></i> Direct-to-Drive BYOS uploads &amp; opt-in SQLite mapping backup</li>
+                <li><i class="bi bi-image"></i> Profile pictures processed via Sharp to 256×256 WebP (EXIF stripped)</li>
+                <li><i class="bi bi-megaphone"></i> Announcements support <code>info</code>, <code>update</code>, <code>warning</code>, and <code>maintenance</code> with persistent dismissal</li>
+                <li><i class="bi bi-terminal"></i> Built-in Code Runner executes ephemerally without retaining user code</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -660,6 +677,24 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
 
         
         // ===== Announcements =====
+        function escapeAdminHtml(value: unknown): string {
+          return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        const annBadgeClass: Record<string, string> = {
+          info: 'admin-badge--info',
+          update: 'admin-badge--success',
+          success: 'admin-badge--success',
+          warning: 'admin-badge--warning',
+          maintenance: 'admin-badge--danger',
+          critical: 'admin-badge--danger',
+        };
+
         async function loadAnnouncements() {
           const list = document.getElementById('announcements-list');
           if (!list) return;
@@ -670,22 +705,28 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               list.innerHTML = '<div class="admin-list__placeholder text-muted text-caption">No announcements found.</div>';
               return;
             }
-            list.innerHTML = res.announcements.map((a: any) => `
-              <div class="border-b border-[#e4e4e7] p-4 flex items-center justify-between gap-4">
-                <div>
-                  <div class="flex items-center gap-2 mb-1">
-                    <span class="admin-badge admin-badge--info" style="font-size: 0.65rem;">${a.type.toUpperCase()}</span>
-                    <strong class="text-body-strong">${a.title}</strong>
-                    ${a.isActive ? '<span style="color: var(--color-success); font-size: 0.8rem; font-weight: 600;"><i class="bi bi-check-circle-fill"></i> Active</span>' : '<span class="text-muted" style="font-size: 0.8rem;">Inactive</span>'}
+            list.innerHTML = res.announcements.map((a: any) => {
+              const badge = annBadgeClass[a.type] || 'admin-badge--info';
+              const updated = a.updatedAt ? formatRelativeTime(a.updatedAt) : (a.createdAt ? formatRelativeTime(a.createdAt) : '');
+              return `
+              <div class="admin-ann-row">
+                <div class="admin-ann-row__body">
+                  <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <span class="admin-badge ${badge}" style="font-size: 0.65rem;">${escapeAdminHtml(String(a.type || 'info').toUpperCase())}</span>
+                    <strong class="text-body-strong">${escapeAdminHtml(a.title)}</strong>
+                    ${a.isActive ? '<span style="color: var(--color-success); font-size: 0.78rem; font-weight: 600;"><i class="bi bi-check-circle-fill"></i> Active</span>' : '<span class="text-muted" style="font-size: 0.78rem;">Inactive</span>'}
+                    ${updated ? `<span class="font-mono text-caption text-muted">· Updated ${escapeAdminHtml(updated)}</span>` : ''}
                   </div>
-                  <p class="text-caption text-muted">${a.message}</p>
+                  <p class="text-caption text-muted" style="margin: 0;">${escapeAdminHtml(a.message)}</p>
+                  ${a.url ? `<div class="font-mono text-caption text-muted mt-1"><i class="bi bi-link-45deg"></i> ${escapeAdminHtml(a.urlLabel || 'Learn more')}: ${escapeAdminHtml(a.url)}</div>` : ''}
                 </div>
-                <div class="flex gap-2 shrink-0">
-                  <button class="btn btn--secondary-pill btn--sm btn-edit-ann" data-id="${a.id}" data-json='${JSON.stringify(a).replace(/'/g, "&#39;")}'>Edit</button>
+                <div class="admin-ann-row__actions">
+                  <button class="btn btn--secondary-pill btn--sm btn-edit-ann" data-id="${a.id}" data-json='${escapeAdminHtml(JSON.stringify(a))}'>Edit</button>
                   <button class="btn btn--ghost btn--sm btn-delete-ann" data-id="${a.id}" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                 </div>
               </div>
-            `).join('');
+            `;
+            }).join('');
 
             list.querySelectorAll('.btn-edit-ann').forEach((btn) => {
               btn.addEventListener('click', () => {
@@ -775,6 +816,10 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
 
             container.innerHTML = users.map((user: any) => {
               const uid = user.user_id || user.clerk_id;
+              const displayName = user.display_name || user.username || uid;
+              const handle = user.username ? `@${user.username}` : '';
+              const avatarUrl = user.avatar_url || '';
+              const initial = String(displayName).charAt(0).toUpperCase();
               const isSuspended = Boolean(user.uploads_suspended);
               const hasFlags = (user.open_flags || 0) > 0;
               const timeAgo = user.created_at ? formatRelativeTime(user.created_at) : "—";
@@ -785,17 +830,20 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                   <div class="admin-user-row__main">
                     <div class="admin-user-row__identity">
                       <div class="admin-user-row__avatar ${isSuspended ? 'admin-user-row__avatar--suspended' : ''}">
-                        <i class="bi bi-person"></i>
+                        ${avatarUrl
+                          ? `<img src="${escapeAdminHtml(avatarUrl)}" alt="${escapeAdminHtml(displayName)}" style="width:100%;height:100%;object-fit:cover;display:block;" />`
+                          : `<span style="font-family:var(--font-mono);font-size:0.85rem;font-weight:700;">${escapeAdminHtml(initial)}</span>`}
                       </div>
                       <div class="admin-user-row__info">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <span class="text-caption font-semibold admin-user-row__id">${uid}</span>
+                          <span class="text-caption font-semibold admin-user-row__id" title="${escapeAdminHtml(uid)}">${escapeAdminHtml(displayName)}</span>
+                          ${handle ? `<span class="font-mono text-caption text-primary">${escapeAdminHtml(handle)}</span>` : ''}
                           ${isSuspended ? '<span class="admin-badge admin-badge--danger">suspended</span>' : ''}
                           ${hasFlags ? `<span class="admin-badge admin-badge--warning">${user.open_flags} flag${user.open_flags > 1 ? 's' : ''}</span>` : ''}
                           ${!user.onboarding_completed ? '<span class="admin-badge admin-badge--info">new</span>' : ''}
                         </div>
                         <div class="text-caption text-muted">
-                          Joined ${timeAgo} · Last login ${lastLogin}
+                          <span class="font-mono" style="opacity:0.75;">${escapeAdminHtml(String(uid).slice(0, 16))}${String(uid).length > 16 ? '…' : ''}</span> · Joined ${timeAgo} · Last login ${lastLogin}
                         </div>
                       </div>
                     </div>
@@ -1236,10 +1284,20 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       }
       .admin-user-row__identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
       .admin-user-row__avatar {
-        display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
-        border-radius: 0; font-size: 1rem;
+        display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px;
+        border-radius: 2px; font-size: 1rem; overflow: hidden;
         color: var(--color-ink-muted); background: var(--color-surface-tile); border: 1px solid var(--color-divider);
       }
+      .admin-ann-row {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 16px; padding: 16px 20px;
+        border-bottom: 1px solid var(--color-divider);
+        transition: background var(--transition-fast);
+      }
+      .admin-ann-row:last-child { border-bottom: none; }
+      .admin-ann-row:hover { background: var(--color-surface-tile); }
+      .admin-ann-row__body { min-width: 0; flex: 1 1 auto; }
+      .admin-ann-row__actions { display: flex; gap: 6px; flex-shrink: 0; }
       .admin-user-row__avatar--suspended {
         color: var(--color-danger); background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.3);
       }
@@ -1364,6 +1422,8 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         .admin-user-row__main { flex-direction: column; align-items: flex-start; gap: 10px; }
         .admin-user-row__actions { width: 100%; }
         .admin-user-row__actions .btn { width: 100%; }
+        .admin-ann-row { flex-direction: column; padding: 14px; }
+        .admin-ann-row__actions { width: 100%; justify-content: flex-end; }
         .admin-learn-grid { grid-template-columns: 1fr; }
         .admin-learn-card { padding: 18px; }
         .admin-tabs { gap: 2px; padding: 3px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }

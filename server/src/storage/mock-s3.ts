@@ -1,7 +1,16 @@
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
 import { fileURLToPath } from 'url';
-import type { StorageAdapter } from './adapter.js';
+import {
+  parseRangeHeader,
+  type DownloadStreamOptions,
+  type DownloadStreamResult,
+  type StorageAdapter,
+  type UploadStreamOptions,
+  type UploadStreamResult,
+} from './adapter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -14,54 +23,115 @@ export class MockS3Adapter implements StorageAdapter {
   private basePath: string;
 
   constructor(basePath?: string) {
-    this.basePath = basePath || path.join(__dirname, '..', '..', 'data', 'storage');
+    this.basePath = path.resolve(basePath || path.join(__dirname, '..', '..', 'data', 'storage'));
     if (!fs.existsSync(this.basePath)) {
       fs.mkdirSync(this.basePath, { recursive: true });
     }
   }
 
   private resolvePath(key: string): string {
-    // Prevent path traversal attacks
     const resolved = path.resolve(this.basePath, key);
-    if (!resolved.startsWith(this.basePath)) {
+    if (resolved !== this.basePath && !resolved.startsWith(this.basePath + path.sep)) {
       throw new Error('Invalid storage key: path traversal detected');
     }
     return resolved;
   }
 
-  async upload(key: string, data: Buffer, _contentType: string): Promise<void> {
+  private readMetaContentType(filePath: string): string {
+    const metaPath = `${filePath}.meta`;
+    if (fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
+        return meta.contentType || 'application/octet-stream';
+      } catch {
+        // Ignore meta read errors
+      }
+    }
+    return 'application/octet-stream';
+  }
+
+  async uploadStream(
+    key: string,
+    stream: Readable,
+    contentType: string,
+    _options?: UploadStreamOptions,
+  ): Promise<UploadStreamResult> {
     const filePath = this.resolvePath(key);
     const dir = path.dirname(filePath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
 
-    // Store metadata alongside the file
-    fs.writeFileSync(filePath, data);
-    fs.writeFileSync(`${filePath}.meta`, JSON.stringify({ contentType: _contentType, size: data.length }));
+    const writeStream = fs.createWriteStream(filePath);
+    await pipeline(stream, writeStream);
+
+    const stat = fs.statSync(filePath);
+    fs.writeFileSync(`${filePath}.meta`, JSON.stringify({ contentType, size: stat.size }));
+    return {};
+  }
+
+  async upload(key: string, data: Buffer, contentType: string): Promise<void> {
+    await this.uploadStream(key, Readable.from(data), contentType, { sizeBytes: data.length });
+  }
+
+  async downloadStream(
+    key: string,
+    options?: DownloadStreamOptions,
+  ): Promise<DownloadStreamResult> {
+    const filePath = this.resolvePath(key);
+    if (!fs.existsSync(filePath)) {
+      throw Object.assign(new Error(`File not found: ${key}`), { statusCode: 404 });
+    }
+
+    const stat = fs.statSync(filePath);
+    const totalSize = stat.size;
+    const contentType = this.readMetaContentType(filePath);
+
+    let resolvedRange = options?.range ?? null;
+    if (!resolvedRange && options?.rangeHeader) {
+      const parsed = parseRangeHeader(options.rangeHeader, totalSize);
+      if (parsed === 'invalid') {
+        throw Object.assign(new Error('Range Not Satisfiable'), {
+          statusCode: 416,
+          totalSize,
+        });
+      }
+      resolvedRange = parsed;
+    }
+
+    if (resolvedRange) {
+      const stream = fs.createReadStream(filePath, {
+        start: resolvedRange.start,
+        end: resolvedRange.end,
+      });
+      return {
+        stream,
+        contentType,
+        contentLength: resolvedRange.end - resolvedRange.start + 1,
+        totalSize,
+        contentRange: `bytes ${resolvedRange.start}-${resolvedRange.end}/${totalSize}`,
+        acceptRanges: true,
+        statusCode: 206,
+      };
+    }
+
+    return {
+      stream: fs.createReadStream(filePath),
+      contentType,
+      contentLength: totalSize,
+      totalSize,
+      acceptRanges: true,
+      statusCode: 200,
+    };
   }
 
   async download(key: string): Promise<{ data: Buffer; contentType: string }> {
-    const filePath = this.resolvePath(key);
-
-    if (!fs.existsSync(filePath)) {
-      throw new Error(`File not found: ${key}`);
+    const { stream, contentType } = await this.downloadStream(key);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
-
-    const data = fs.readFileSync(filePath);
-    let contentType = 'application/octet-stream';
-
-    const metaPath = `${filePath}.meta`;
-    if (fs.existsSync(metaPath)) {
-      try {
-        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
-        contentType = meta.contentType || contentType;
-      } catch {
-        // Ignore meta read errors
-      }
-    }
-
-    return { data, contentType };
+    return { data: Buffer.concat(chunks), contentType };
   }
 
   async delete(key: string): Promise<void> {

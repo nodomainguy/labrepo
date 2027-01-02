@@ -1,0 +1,5 @@
+---
+const tab = Astro.url.searchParams.get('tab');
+const target = tab ? `/account?tab=${encodeURIComponent(tab)}` : '/account';
+return Astro.redirect(target);
+---

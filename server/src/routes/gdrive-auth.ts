@@ -4,6 +4,7 @@ import { users } from "../db/schema.js";
 import { eq } from "drizzle-orm";
 import { createOAuth2Client } from "../storage/resolver.js";
 import { writeAuditLog } from "../services/audit.service.js";
+import { computeNextBackupAt, isBackupFrequency } from "../services/backup.service.js";
 import { google } from "googleapis";
 
 export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
@@ -17,9 +18,10 @@ export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
   router.get("/api/auth/gdrive", guard, async (req, res) => {
     const oauth2Client = createOAuth2Client();
 
-    // Store userId in the state param so we can associate it in the callback
+    // Store userId (and origin flow) in the state param so we can associate it in the callback
+    const from = req.query.from === "onboarding" ? "onboarding" : "dashboard";
     const state = Buffer.from(
-      JSON.stringify({ userId: req.userId })
+      JSON.stringify({ userId: req.userId, from })
     ).toString("base64url");
 
     const authUrl = oauth2Client.generateAuthUrl({
@@ -53,13 +55,15 @@ export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
       return;
     }
 
-    // Decode the state to get the userId
+    // Decode the state to get the userId and originating flow
     let userId: string;
+    let from = "dashboard";
     try {
       const decoded = JSON.parse(
         Buffer.from(state, "base64url").toString("utf-8")
       );
       userId = decoded.userId;
+      if (decoded.from === "onboarding") from = "onboarding";
     } catch {
       res.status(400).json({ error: "Invalid state parameter" });
       return;
@@ -100,13 +104,26 @@ export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
 
     // Store the refresh token in the DB
     const db = getDb();
+    const now = new Date().toISOString();
+    const [existingUser] = await db
+      .select({ gdriveBackupFrequency: users.gdriveBackupFrequency })
+      .from(users)
+      .where(eq(users.authId, userId))
+      .limit(1);
+    const freq = isBackupFrequency(existingUser?.gdriveBackupFrequency)
+      ? existingUser.gdriveBackupFrequency
+      : "manual";
+
     await db
       .update(users)
       .set({
         gdriveRefreshToken: tokens.refresh_token,
-        gdriveConnectedAt: new Date().toISOString(),
+        gdriveConnectedAt: now,
         gdriveEmail,
-        updatedAt: new Date().toISOString(),
+        gdriveRestorePromptPending: 1,
+        gdriveNextBackupAt: computeNextBackupAt(freq, now),
+        ...(from === "onboarding" ? { onboardingCompleted: 1 } : {}),
+        updatedAt: now,
       })
       .where(eq(users.authId, userId));
 
@@ -173,6 +190,8 @@ export function gdriveAuthRoutes(requireAuth?: RequestHandler) {
         gdriveRefreshToken: null,
         gdriveConnectedAt: null,
         gdriveEmail: null,
+        gdriveNextBackupAt: null,
+        gdriveRestorePromptPending: 0,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(users.authId, req.userId));

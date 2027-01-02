@@ -1299,6 +1299,8 @@
 .swiss-mini-btn.is-active { border-color: var(--color-primary); color: var(--color-primary); }
 .swiss-mini-btn--danger:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .swiss-mini-btn--success:hover { border-color: var(--color-success); color: var(--color-success); }
+.swiss-mini-btn--run { color: #059669; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06); font-weight: 600; }
+.swiss-mini-btn--run:hover { border-color: #059669; background: #059669; color: #ffffff; }
 
 .spinner-inline {
   display: inline-block;
@@ -1626,6 +1628,9 @@
   .upload-sheet-overlay {
     padding: 0 !important;
     align-items: flex-end !important;
+    background: rgba(9, 9, 11, 0.62) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   .upload-sheet-card {

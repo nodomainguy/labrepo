@@ -10,6 +10,7 @@ import {
   formatIsoDateHeader,
   getExt,
   getFileIconClass,
+  isRunnableExt,
   type FileItem,
   type RecycleBinItem,
   type SessionItem,
@@ -331,6 +332,9 @@ export async function initDashboardWorkspace() {
     }
   }
   window.addEventListener('socket:connected', updateSyncIndicator);
+  window.addEventListener('labrepo:file-updated', () => {
+    refreshAfterMutation().catch(() => {});
+  });
   setTimeout(updateSyncIndicator, 1200);
 
   // Topbar, Rail & Mobile Bottom Dock Triggers
@@ -951,7 +955,7 @@ export async function initDashboardWorkspace() {
       .map(({ work, files, subjectName }) => {
         const dateHeader = formatIsoDateHeader(work.title || work.createdAt);
         return `
-          <section class="date-group" data-work-id="${work.id}">
+          <section class="date-group" data-work-id="${work.id}" data-jerk>
             <div class="date-group-header">
               <div class="date-group-left">
                 <span class="date-group-pill font-mono">${escapeHtml(dateHeader)}</span>
@@ -1089,7 +1093,7 @@ export async function initDashboardWorkspace() {
         const dateHeader = formatIsoDateHeader(work.title || work.createdAt);
         const showSubtitle = work.title && work.title !== dateHeader ? work.title : '';
         return `
-          <section class="date-group" data-work-id="${work.id}">
+          <section class="date-group" data-work-id="${work.id}" data-jerk>
             <div class="date-group-header">
               <div class="date-group-left">
                 <span class="date-group-pill font-mono">${escapeHtml(dateHeader)}</span>
@@ -1112,7 +1116,7 @@ export async function initDashboardWorkspace() {
                         const created = file.createdAt ?? file.created_at ?? '';
                         const isSelected = activeInspectedId === file.id;
                         return `
-                          <div class="file-row ${isSelected ? 'is-selected' : ''}" data-file-id="${file.id}" data-work-id="${work.id}" tabindex="0">
+                          <div class="file-row ${isSelected ? 'is-selected' : ''}" data-file-id="${file.id}" data-work-id="${work.id}" data-jerk tabindex="0">
                             <div class="file-row-main">
                               <i class="bi ${getFileIconClass(ext)} file-row-icon"></i>
                               <span class="file-row-name truncate">${escapeHtml(file.filename)}</span>
@@ -1122,6 +1126,7 @@ export async function initDashboardWorkspace() {
                               <span class="file-meta-val font-mono">${formatSize(size)}</span>
                               <span class="file-meta-time font-mono hide-mobile">${created ? formatRelativeTime(created) : ''}</span>
                               <div class="file-row-actions">
+                                ${isRunnableExt(ext) ? `<button type="button" class="swiss-mini-btn swiss-mini-btn--run btn-row-run" data-file-id="${file.id}" title="Edit &amp; Run Code"><i class="bi bi-play-fill"></i> Run</button>` : ''}
                                 <button type="button" class="swiss-mini-btn btn-row-dl" data-file-id="${file.id}" data-filename="${escapeHtml(file.filename)}" title="Download"><i class="bi bi-download"></i></button>
                                 <button type="button" class="swiss-mini-btn swiss-mini-btn--danger btn-row-del" data-file-id="${file.id}" data-filename="${escapeHtml(file.filename)}" title="Delete"><i class="bi bi-trash3"></i></button>
                               </div>
@@ -1164,7 +1169,20 @@ export async function initDashboardWorkspace() {
       });
     });
 
-    // Wire row Download & Delete
+    // Wire row Run, Download & Delete
+    fileStreamEl.querySelectorAll('.btn-row-run').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const el = btn as HTMLElement;
+        const fid = Number(el.dataset.fileId);
+        const match = allFilesFlat.find((x) => x.file.id === fid);
+        if (!match) return;
+        fileStreamEl.querySelectorAll('.file-row.is-selected').forEach((r) => r.classList.remove('is-selected'));
+        el.closest('.file-row')?.classList.add('is-selected');
+        inspector.openCourseworkCodeRunner(match.file, `${pathLabel} / ${match.work.title}`);
+      });
+    });
+
     fileStreamEl.querySelectorAll('.btn-row-dl').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -1387,7 +1405,12 @@ export async function initDashboardWorkspace() {
     }
   }
 
-  dropzone.addEventListener('click', () => inlineFileInput.click());
+  dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      inlineFileInput.click();
+    }
+  });
   dropzone.addEventListener('dragover', (e) => {
     e.preventDefault();
     dropzone.classList.add('is-dragover');
@@ -1932,8 +1955,15 @@ export async function initDashboardWorkspace() {
   document.getElementById('qu-close-x')?.addEventListener('click', () => {
     quickUploadModal.style.display = 'none';
   });
+  let quPointerDownOnOverlay = false;
+  quickUploadModal.addEventListener('pointerdown', (e) => {
+    quPointerDownOnOverlay = e.target === quickUploadModal;
+  });
   quickUploadModal.addEventListener('click', (e) => {
-    if (e.target === quickUploadModal) quickUploadModal.style.display = 'none';
+    if (quPointerDownOnOverlay && e.target === quickUploadModal) {
+      quickUploadModal.style.display = 'none';
+    }
+    quPointerDownOnOverlay = false;
   });
 
   const quSheet = document.getElementById('quick-upload-sheet');
@@ -1949,13 +1979,23 @@ export async function initDashboardWorkspace() {
       deltaY = Math.max(0, e.touches[0].clientY - startY);
       if (deltaY > 0) quSheet.style.transform = `translateY(${deltaY}px)`;
     }, { passive: true });
+    quHandle.addEventListener('touchcancel', () => {
+      deltaY = 0;
+      quSheet.style.transform = '';
+    });
     quHandle.addEventListener('touchend', () => {
       quSheet.style.transform = '';
-      if (deltaY > 70) quickUploadModal.style.display = 'none';
+      if (deltaY > 90) quickUploadModal.style.display = 'none';
+      deltaY = 0;
     });
   }
 
-  qDropzone.addEventListener('click', () => qFileInput.click());
+  qDropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      qFileInput.click();
+    }
+  });
   qDropzone.addEventListener('dragover', (e) => {
     e.preventDefault();
     qDropzone.classList.add('active');
@@ -1972,6 +2012,7 @@ export async function initDashboardWorkspace() {
   qFileInput.addEventListener('change', () => {
     if (qFileInput.files?.length) {
       qSelectedFiles = [...qSelectedFiles, ...Array.from(qFileInput.files)];
+      qFileInput.value = '';
       renderQuickSelectedFiles();
     }
   });

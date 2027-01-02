@@ -590,6 +590,7 @@ const { friendId } = Astro.params;
 
 <script>
   import { authClient } from '../../../auth/client';
+  import { api } from '../../../scripts/api';
 
   // Helper for provider-agnostic authenticated fetches in this page
   async function authFetch(url: string, init: RequestInit = {}) {
@@ -1244,17 +1245,7 @@ const { friendId } = Astro.params;
         msgsContainer!.scrollTop = msgsContainer!.scrollHeight;
         
         try {
-          const formData = new FormData();
-          formData.append('file', file);
-          formData.append('friendId', FRIEND_ID || '');
-          
-          const uploadRes = await authFetch(`${window.API_BASE_URL || ''}/api/shares/upload`, {
-            method: 'POST',
-            body: formData
-          });
-          
-          if (!uploadRes.ok) throw new Error('Upload failed');
-          const uploadData = await uploadRes.json();
+          const uploadData = await api.uploadShare(FRIEND_ID || '', file);
           const sharedFileId = uploadData.sharedFile.id;
           const filename = uploadData.file.filename;
           

@@ -1,0 +1,20 @@
+labrepo
+----------------------------------------
+
+Verify your email address
+
+Hi {{user_name}},
+
+Please verify {{user_email}} to confirm ownership of your email address and complete your LabRepo account registration.
+
+Account email: {{user_email}}
+Expires in: {{expires_in}}
+
+Verify email address: {{action_url}}
+
+Verifying your email address confirms that you own it, completes your LabRepo account registration, activates full access to your workspace, and enables account recovery and security notifications.
+
+This verification link expires in {{expires_in}}. If you did not create a LabRepo account or request this verification, you can safely ignore this email and no action will be taken.
+
+----------------------------------------
+LabRepo / Account Security

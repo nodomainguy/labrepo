@@ -306,13 +306,16 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         const { authClient } = await import('../auth/client');
         await authClient.waitForReady();
 
-        // Check if already onboarded
+        // Check if already onboarded (also check GDrive status in case user returned mid-flow)
+        let gdriveAlreadyConnected = false;
         try {
           const status = await api.getUserStatus();
           if (status.onboarding_completed) {
             window.location.href = '/dashboard';
             return;
           }
+          const gdriveStatus = await api.getGDriveStatus().catch(() => null);
+          gdriveAlreadyConnected = Boolean(gdriveStatus?.connected);
         } catch {}
 
         let createdSessionId: number | null = null;
@@ -453,20 +456,24 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         });
 
         // Step 6: GDrive Auth
-        document.getElementById('btn-connect-gdrive-onboard')!.addEventListener('click', async () => {
+        const connectGDriveBtn = document.getElementById('btn-connect-gdrive-onboard')!;
+        if (gdriveAlreadyConnected) {
+          connectGDriveBtn.innerHTML = '<i class="bi bi-check-circle"></i> Connected';
+          connectGDriveBtn.classList.add('connected');
+          connectGDriveBtn.setAttribute('disabled', 'true');
+        }
+        connectGDriveBtn.addEventListener('click', async () => {
           try {
-            const btn = document.getElementById('btn-connect-gdrive-onboard')!;
-            btn.innerHTML = '<div class="spinner spinner--sm mr-2"></div> Connecting...';
-            btn.setAttribute('disabled', 'true');
-            await api.connectGDrive();
+            connectGDriveBtn.innerHTML = '<div class="spinner spinner--sm mr-2"></div> Connecting...';
+            connectGDriveBtn.setAttribute('disabled', 'true');
+            await api.connectGDrive({ from: 'onboarding' });
             showToast('Google Drive connected successfully!', 'success');
-            btn.innerHTML = '<i class="bi bi-check-circle"></i> Connected';
-            btn.classList.add('connected');
+            connectGDriveBtn.innerHTML = '<i class="bi bi-check-circle"></i> Connected';
+            connectGDriveBtn.classList.add('connected');
           } catch (err: any) {
             showToast('Failed to connect Google Drive: ' + err.message, 'error');
-            const btn = document.getElementById('btn-connect-gdrive-onboard')!;
-            btn.innerHTML = '<i class="bi bi-google"></i> Connect Google Drive';
-            btn.removeAttribute('disabled');
+            connectGDriveBtn.innerHTML = '<i class="bi bi-google"></i> Connect Google Drive';
+            connectGDriveBtn.removeAttribute('disabled');
           }
         });
 

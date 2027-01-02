@@ -4,8 +4,12 @@ interface Props {
 }
 
 const { redirectTo = '/dashboard' } = Astro.props;
+const href =
+  redirectTo === '/dashboard'
+    ? '/signup'
+    : `/signup?redirect=${encodeURIComponent(redirectTo)}`;
 ---
 
-<span data-ba-trigger="sign-up" data-redirect={redirectTo} style="display: contents;">
+<a href={href} style="display: contents; text-decoration: none; color: inherit;">
   <slot />
-</span>
+</a>

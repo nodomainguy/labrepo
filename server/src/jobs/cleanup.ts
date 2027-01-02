@@ -1,9 +1,11 @@
 import { getDb } from '../db/runtime.js';
-import { recycleBin, academicSessions, subjects, works, files } from '../db/schema.js';
+import { recycleBin, academicSessions, subjects, works, files, pendingUploads } from '../db/schema.js';
 import type { StorageAdapter } from '../storage/adapter.js';
 import { getGDriveAdapterForUser } from '../storage/resolver.js';
 import { eq, lte, and, sql } from 'drizzle-orm';
 import { updateUserUsage } from '../services/usage.service.js';
+import { cleanupOrphanedPendingUpload, deleteFileFromStorage } from '../services/upload.service.js';
+import { runScheduledBackups } from '../services/backup.service.js';
 
 /**
  * Cleanup job — runs periodically to:
@@ -57,7 +59,7 @@ async function runCleanup(storageDriver: string, fallbackStorage: StorageAdapter
       try {
         const storage = await resolveStorageForUser(storageDriver, fallbackStorage, item.userId);
         if (storage) {
-          await storage.delete(file.storage_key || file.storageKey);
+          await deleteFileFromStorage(storage, file);
         }
         storageDelta -= (file.sizeBytes || file.size_bytes || 0);
         fileDelta -= 1;
@@ -132,6 +134,40 @@ async function runCleanup(storageDriver: string, fallbackStorage: StorageAdapter
 
     console.log(`[cleanup] Auto-deleted session "${session.name}" for user ${session.userId}`);
   }
+
+  // 3. Expire stale pending direct uploads and remove orphaned Drive files
+  const expiredUploads = await db
+    .select()
+    .from(pendingUploads)
+    .where(and(eq(pendingUploads.status, 'pending'), lte(pendingUploads.expiresAt, now)));
+
+  for (const pending of expiredUploads) {
+    const [updated] = await db
+      .update(pendingUploads)
+      .set({ status: 'expired' })
+      .where(and(eq(pendingUploads.id, pending.id), eq(pendingUploads.status, 'pending')))
+      .returning();
+
+    if (!updated) continue;
+
+    try {
+      const storage = await resolveStorageForUser(storageDriver, fallbackStorage, pending.targetOwnerId);
+      if (storage) {
+        await cleanupOrphanedPendingUpload(storage, pending);
+      }
+    } catch (err) {
+      console.warn(`[cleanup] Failed to clean expired pending upload ${pending.id}:`, err);
+    }
+  }
+
+  if (expiredUploads.length > 0) {
+    console.log(`[cleanup] Expired ${expiredUploads.length} stale pending upload sessions`);
+  }
+
+  // 4. Run opt-in scheduled Google Drive SQLite mapping backups
+  await runScheduledBackups().catch((err) => {
+    console.error('[cleanup] Scheduled backup sweep failed:', err);
+  });
 }
 
 function extractAllFiles(itemType: string, data: any): any[] {

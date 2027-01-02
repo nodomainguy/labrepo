@@ -11,6 +11,7 @@ import {
   escapeHtml,
   getExt,
   getFileIconClass,
+  isRunnableExt,
   type FileItem,
   type SessionItem,
   type StorageStats,
@@ -54,6 +55,7 @@ export class InspectorController {
   private zoomContainer = document.getElementById('inspector-zoom-container') as any;
   private zoomSlot = document.getElementById('inspector-zoom-slot-content')!;
   private notebookContainer = document.getElementById('inspector-notebook-container')!;
+  private codeRunnerContainer = document.getElementById('inspector-code-runner-container');
   private documentContainer = document.getElementById('inspector-document-container')!;
   private videoContainer = document.getElementById('inspector-video-container')!;
 
@@ -174,6 +176,11 @@ export class InspectorController {
         this.setFullscreen(false);
       }
     });
+
+    window.addEventListener('close-code-runner', () => {
+      this.codeRunnerContainer?.classList.add('hidden');
+      this.defaultContent.classList.remove('hidden');
+    });
   }
 
   public closeMobileSheet() {
@@ -230,10 +237,12 @@ export class InspectorController {
     this.zoomContainer?.classList.add('hidden');
     this.zoomSlot.innerHTML = '';
     this.notebookContainer?.classList.add('hidden');
+    this.codeRunnerContainer?.classList.add('hidden');
     this.documentContainer?.classList.add('hidden');
     this.videoContainer?.classList.add('hidden');
     this.videoContainer.innerHTML = '';
     window.dispatchEvent(new Event('clear-notebook'));
+    window.dispatchEvent(new Event('clear-code'));
     window.dispatchEvent(new Event('clear-document'));
     if (this.zoomContainer?.resetState) this.zoomContainer.resetState();
   }
@@ -381,7 +390,53 @@ export class InspectorController {
       () => api.previewFile(file.id),
       seq,
       file.filename,
-      size
+      size,
+      false
+    );
+  }
+
+  public async openCourseworkCodeRunner(file: FileItem, pathLabel: string) {
+    if (this.isCollapsed) this.setCollapsed(false);
+    if (window.innerWidth < 1024) {
+      this.col3.classList.add('mobile-open');
+      this.col3Backdrop?.classList.add('is-open');
+    }
+    this.setFullscreen(true);
+
+    this.activeMode = 'coursework';
+    this.activeFile = file;
+    this.activeShared = null;
+    this.callbacks.onPreviewVisibilityChange?.(true);
+    const seq = ++this.activePreviewSeq;
+
+    const ext = getExt(file.filename, file.extension);
+    const size = file.sizeBytes ?? file.size_bytes ?? 0;
+
+    this.overviewView.style.display = 'none';
+    this.previewView.style.display = 'flex';
+    this.btnDelete.style.display = 'inline-flex';
+    this.btnSendPeersTop.style.display = 'inline-flex';
+    this.btnSaveShared.style.display = 'none';
+    if (this.barDelete) this.barDelete.style.display = 'inline-flex';
+    if (this.barSendPeers) this.barSendPeers.style.display = 'inline-flex';
+    if (this.barSaveShared) this.barSaveShared.style.display = 'none';
+
+    this.pathEl.textContent = pathLabel;
+    this.filenameEl.textContent = file.filename;
+    this.metaEl.textContent = `.${ext || 'file'} · ${formatSize(size)}`;
+    this.iconEl.className = `bi ${getFileIconClass(ext)}`;
+
+    this.cleanupMedia();
+    this.defaultContent.innerHTML = `<div class="inspector-loading"><div class="spinner"></div><span class="font-mono text-caption text-muted">Opening code runner...</span></div>`;
+
+    await this.loadPreviewContent(
+      ext,
+      () => api.downloadFile(file.id),
+      () => api.previewFile(file.id),
+      seq,
+      file.filename,
+      size,
+      isRunnableExt(ext)
     );
   }
 
@@ -442,10 +497,14 @@ export class InspectorController {
   private async loadPreviewContent(
     ext: string,
     getBlob: () => Promise<Blob>,
-    getTextPreview: () => Promise<{ content: string; file?: { size_bytes?: number } }>,
+    getTextPreview: () => Promise<{
+      content: string;
+      file?: { id?: number; work_id?: number; content_type?: string; size_bytes?: number };
+    }>,
     seq: number,
     filename: string,
-    knownSize: number
+    knownSize: number,
+    autoOpenRunner = false
   ) {
     try {
       if (IMAGE_EXTS.has(ext)) {
@@ -547,20 +606,50 @@ export class InspectorController {
 
         const lang = LANG_MAP[ext] || 'plaintext';
         const escaped = escapeHtml(result.content);
+        const runnable = isRunnableExt(ext);
         this.defaultContent.classList.remove('hidden');
         this.defaultContent.innerHTML = `
           <div class="code-preview-shell">
             <div class="code-preview-toolbar">
               <span class="font-mono text-caption text-muted">${escapeHtml(lang.toUpperCase())}</span>
-              <button type="button" class="swiss-mini-btn" id="inspector-copy-code">
-                <i class="bi bi-clipboard"></i> Copy
-              </button>
+              <div class="flex items-center gap-1">
+                <button type="button" class="swiss-mini-btn ${runnable ? 'swiss-mini-btn--run' : ''}" id="inspector-open-runner">
+                  <i class="bi bi-play-fill"></i> Edit &amp; Run
+                </button>
+                <button type="button" class="swiss-mini-btn" id="inspector-copy-code">
+                  <i class="bi bi-clipboard"></i> Copy
+                </button>
+              </div>
             </div>
             <div class="code-preview-scroll">
               <pre class="preview-code"><code class="language-${escapeHtml(lang)}">${escaped}</code></pre>
             </div>
           </div>
         `;
+
+        const launchRunner = () => {
+          this.setFullscreen(true);
+          this.defaultContent.classList.add('hidden');
+          this.codeRunnerContainer?.classList.remove('hidden');
+          window.dispatchEvent(
+            new CustomEvent('preview-code', {
+              detail: {
+                fileId: result.file?.id ?? this.activeFile?.id,
+                workId:
+                  result.file?.work_id ??
+                  this.activeFile?.workId ??
+                  this.activeFile?.work_id,
+                filename,
+                extension: ext,
+                contentType: result.file?.content_type,
+                content: result.content,
+                isShared: this.activeMode === 'shared',
+              },
+            }),
+          );
+        };
+
+        document.getElementById('inspector-open-runner')?.addEventListener('click', launchRunner);
 
         document.getElementById('inspector-copy-code')?.addEventListener('click', async () => {
           try {
@@ -577,6 +666,10 @@ export class InspectorController {
           if ((window as any).hljs.lineNumbersBlock) {
             (window as any).hljs.lineNumbersBlock(codeEl);
           }
+        }
+
+        if (autoOpenRunner) {
+          launchRunner();
         }
         return;
       }

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getExtension, sanitizeFilename, validateUploadCandidate } from './validation.service.js';
+import {
+  getContentType,
+  getExtension,
+  resolveMimeType,
+  sanitizeFilename,
+  validateUploadCandidate,
+} from './validation.service.js';
 
 test('sanitizeFilename removes dangerous path separators and trim issues', () => {
   assert.equal(sanitizeFilename('../../../../secret.txt'), 'secret.txt');
@@ -43,4 +49,30 @@ test('validateUploadCandidate rejects unsupported or oversized files', () => {
 
   assert.equal(tooBig.valid, false);
   assert.match(tooBig.reason ?? '', /larger/i);
+
+  const emptyFile = validateUploadCandidate({
+    filename: 'empty.py',
+    size: 0,
+    contentType: '',
+    allowedExtensions: new Set(['py']),
+    maxBytes: 2048,
+  });
+  assert.equal(emptyFile.valid, true);
+  assert.equal(emptyFile.contentType, 'text/x-python');
+
+  const negSize = validateUploadCandidate({
+    filename: 'bad.py',
+    size: -1,
+    allowedExtensions: new Set(['py']),
+    maxBytes: 2048,
+  });
+  assert.equal(negSize.valid, false);
+});
+
+test('getContentType and resolveMimeType infer MIME types when browser sends blank or generic', () => {
+  assert.equal(getContentType('pdf'), 'application/pdf');
+  assert.equal(getContentType('unknownbin'), 'application/octet-stream');
+  assert.equal(resolveMimeType('py', ''), 'text/x-python');
+  assert.equal(resolveMimeType('pdf', 'application/octet-stream'), 'application/pdf');
+  assert.equal(resolveMimeType('txt', 'text/plain; charset=utf-8'), 'text/plain');
 });

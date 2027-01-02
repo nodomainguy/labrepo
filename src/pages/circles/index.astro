@@ -81,7 +81,7 @@ if (!userId) {
 
         <!-- Settings Tab -->
         <div id="tab-settings" class="tab-pane">
-          <div class="settings-card">
+          <div class="settings-card" data-jerk>
             <h2 class="discover-title">Your Profile</h2>
             <p class="discover-subtitle">Add a bio so friends can identify you easily.</p>
             <form id="bio-form" class="bio-form">
@@ -91,6 +91,11 @@ if (!userId) {
               </div>
               <button type="submit" class="btn btn--primary" id="save-bio-btn" style="margin-top: 16px;">Save Bio</button>
             </form>
+          </div>
+          <div class="settings-card" style="margin-top: 20px;" data-jerk>
+            <h2 class="discover-title" style="font-size: 1rem;">All Account &amp; Workspace Settings</h2>
+            <p class="discover-subtitle" style="margin-bottom: 14px;">Manage your profile picture, username, OAuth connections, Google Drive backups, and upload feedback preferences in one place.</p>
+            <a href="/account?tab=preferences" class="btn btn--secondary-pill btn--sm">Open Settings →</a>
           </div>
         </div>
       </div>
