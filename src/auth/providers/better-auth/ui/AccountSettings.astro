@@ -1,0 +1,1006 @@
+---
+import { getAuthSession } from '../../../guards';
+
+const session = getAuthSession(Astro.locals);
+const user = session.user;
+const currentDisplayName = user?.displayName || '';
+const currentUsername = user?.displayUsername || user?.username || '';
+const currentEmail = user?.email || '';
+const emailVerified = Boolean(user?.emailVerified);
+---
+
+<div class="acct-page container container--narrow page-content" id="ba-account-settings">
+  <div class="acct-header">
+    <div class="acct-kicker">LABREPO / ACCOUNT</div>
+    <h1 class="text-display-lg">Account Settings</h1>
+    <p class="text-lead text-muted">
+      Manage your username, login email, password, and connected OAuth accounts.
+    </p>
+  </div>
+
+  <div id="acct-flash" class="acct-banner" role="status" hidden></div>
+
+  <div id="acct-username-prompt" class="acct-banner acct-banner--info" hidden={Boolean(currentUsername)}>
+    <i class="bi bi-at" aria-hidden="true"></i>
+    <div>
+      <strong>Claim your username</strong>
+      <p>Pick a unique handle below to enable username sign-in and make it easier for peers to find you.</p>
+    </div>
+  </div>
+
+  <div class="acct-stack">
+    <!-- 1. Profile & Username -->
+    <section class="acct-card" aria-labelledby="acct-profile-title">
+      <div class="acct-card__head">
+        <div>
+          <h2 id="acct-profile-title" class="acct-card__title">Profile &amp; Username</h2>
+          <p class="acct-card__sub">Your handle is used for sign-in and peer discovery in Circles.</p>
+        </div>
+        <span class="acct-handle-pill" id="acct-current-handle" hidden={!currentUsername}>
+          @{currentUsername}
+        </span>
+      </div>
+
+      <form id="acct-profile-form" class="acct-form" novalidate>
+        <div class="acct-field">
+          <label for="acct-name-input">Display Name</label>
+          <input
+            id="acct-name-input"
+            class="input"
+            type="text"
+            autocomplete="name"
+            placeholder="Ada Lovelace"
+            value={currentDisplayName}
+            maxlength="80"
+          />
+        </div>
+
+        <div class="acct-field">
+          <label for="acct-username-input">Username</label>
+          <div class="acct-prefix-wrap">
+            <span class="acct-prefix" aria-hidden="true">@</span>
+            <input
+              id="acct-username-input"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              minlength="3"
+              maxlength="24"
+              placeholder="ada_lovelace"
+              value={currentUsername}
+            />
+          </div>
+          <div id="acct-username-status" class="acct-status" data-state="idle" aria-live="polite">
+            3–24 chars: letters, numbers, dots, or underscores. Case is preserved for display.
+          </div>
+        </div>
+
+        <div class="acct-actions">
+          <button type="submit" class="btn btn--primary" id="acct-profile-submit">
+            Save Profile
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Email Address -->
+    <section class="acct-card" aria-labelledby="acct-email-title">
+      <div class="acct-card__head">
+        <div>
+          <h2 id="acct-email-title" class="acct-card__title">Login Email</h2>
+          <p class="acct-card__sub">
+            Used for account login and security notices (separate from your Google Drive BYOS email).
+          </p>
+        </div>
+        <span
+          class:list={['acct-badge', emailVerified ? 'acct-badge--success' : 'acct-badge--warning']}
+          id="acct-email-badge"
+        >
+          <i class:list={['bi', emailVerified ? 'bi-patch-check-fill' : 'bi-exclamation-circle']} aria-hidden="true"></i>
+          <span id="acct-email-badge-text">{emailVerified ? 'Verified' : 'Unverified'}</span>
+        </span>
+      </div>
+
+      <div id="acct-smtp-warning" class="acct-banner acct-banner--warning" hidden>
+        <i class="bi bi-envelope-exclamation" aria-hidden="true"></i>
+        <div>
+          <strong>Email delivery not configured</strong>
+          <p>
+            Resend credentials (<code>RESEND_API_KEY</code> and <code>RESEND_FROM</code>) are not set on the server yet. Verification emails cannot be sent until configured.
+          </p>
+        </div>
+      </div>
+
+      <div class="acct-current-row">
+        <div>
+          <div class="acct-mini-label">Current email</div>
+          <div class="acct-mono-value" id="acct-current-email">{currentEmail}</div>
+        </div>
+        <button
+          type="button"
+          class="btn btn--secondary-pill btn--sm"
+          id="acct-resend-verify-btn"
+          hidden={emailVerified}
+        >
+          Send verification email
+        </button>
+      </div>
+
+      <form id="acct-email-form" class="acct-form" novalidate>
+        <div class="acct-field">
+          <label for="acct-new-email-input">New email address</label>
+          <input
+            id="acct-new-email-input"
+            class="input"
+            type="email"
+            autocomplete="email"
+            placeholder="new-address@university.edu"
+            required
+          />
+          <p class="acct-hint" id="acct-email-flow-hint">
+            {emailVerified
+              ? 'We will send a confirmation link to your current email first, then a verification link to the new address.'
+              : 'We will send a verification link to the new email address. Your login email updates once verified.'}
+          </p>
+        </div>
+
+        <div class="acct-actions">
+          <button type="submit" class="btn btn--primary" id="acct-email-submit">
+            Request Email Change
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. Password & Security -->
+    <section class="acct-card" aria-labelledby="acct-password-title">
+      <div class="acct-card__head">
+        <div>
+          <h2 id="acct-password-title" class="acct-card__title">Password &amp; Security</h2>
+          <p class="acct-card__sub" id="acct-password-sub">
+            Checking your sign-in methods...
+          </p>
+        </div>
+      </div>
+
+      <!-- Change password (credential account exists) -->
+      <form id="acct-change-pw-form" class="acct-form" hidden novalidate>
+        <div class="acct-field">
+          <label for="acct-cur-pw">Current Password</label>
+          <input id="acct-cur-pw" class="input" type="password" autocomplete="current-password" required minlength="8" />
+        </div>
+        <div class="acct-grid-2">
+          <div class="acct-field">
+            <label for="acct-new-pw">New Password</label>
+            <input id="acct-new-pw" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
+          </div>
+          <div class="acct-field">
+            <label for="acct-confirm-pw">Confirm New Password</label>
+            <input id="acct-confirm-pw" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
+          </div>
+        </div>
+        <label class="acct-check">
+          <input type="checkbox" id="acct-revoke-others" checked />
+          <span>Sign out of all other devices after changing password</span>
+        </label>
+        <div class="acct-actions">
+          <button type="submit" class="btn btn--primary" id="acct-change-pw-submit">
+            Update Password
+          </button>
+        </div>
+      </form>
+
+      <!-- Set password (OAuth-only account) -->
+      <form id="acct-set-pw-form" class="acct-form" hidden novalidate>
+        <div class="acct-banner acct-banner--info" style="margin-bottom: 4px;">
+          <i class="bi bi-key" aria-hidden="true"></i>
+          <div>
+            <strong>No local password set</strong>
+            <p>You currently sign in with OAuth. Set a password to also sign in with your email or @username.</p>
+          </div>
+        </div>
+        <div class="acct-grid-2">
+          <div class="acct-field">
+            <label for="acct-set-new-pw">New Password</label>
+            <input id="acct-set-new-pw" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
+          </div>
+          <div class="acct-field">
+            <label for="acct-set-confirm-pw">Confirm Password</label>
+            <input id="acct-set-confirm-pw" class="input" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
+          </div>
+        </div>
+        <div class="acct-actions">
+          <button type="submit" class="btn btn--primary" id="acct-set-pw-submit">
+            Set Password
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4. Connected OAuth Accounts -->
+    <section class="acct-card" aria-labelledby="acct-oauth-title">
+      <div class="acct-card__head">
+        <div>
+          <h2 id="acct-oauth-title" class="acct-card__title">Connected Accounts</h2>
+          <p class="acct-card__sub">Link Google or GitHub for one-click sign-in. Availability is controlled by server environment config.</p>
+        </div>
+      </div>
+
+      <div class="acct-oauth-list" id="acct-oauth-list">
+        <div class="acct-oauth-row" data-provider-row="google">
+          <div class="acct-oauth-info">
+            <i class="bi bi-google" aria-hidden="true"></i>
+            <div>
+              <div class="acct-oauth-name">Google</div>
+              <div class="acct-oauth-state" id="acct-google-state">Loading...</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn--secondary-pill btn--sm" id="acct-google-action" disabled>
+            Loading...
+          </button>
+        </div>
+
+        <div class="acct-oauth-row" data-provider-row="github">
+          <div class="acct-oauth-info">
+            <i class="bi bi-github" aria-hidden="true"></i>
+            <div>
+              <div class="acct-oauth-name">GitHub</div>
+              <div class="acct-oauth-state" id="acct-github-state">Loading...</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn--secondary-pill btn--sm" id="acct-github-action" disabled>
+            Loading...
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  .acct-header {
+    margin-bottom: 24px;
+  }
+  .acct-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-primary);
+    margin-bottom: 8px;
+  }
+  .acct-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .acct-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+    padding: 24px;
+  }
+  .acct-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--color-divider);
+    flex-wrap: wrap;
+  }
+  .acct-card__title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    margin-bottom: 4px;
+  }
+  .acct-card__sub {
+    font-size: 0.85rem;
+    color: var(--color-ink-muted);
+    max-width: 560px;
+  }
+  .acct-handle-pill {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border: 1px solid var(--color-divider);
+    background: var(--color-surface-tile);
+    color: var(--color-ink);
+  }
+  .acct-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+  }
+  .acct-badge--success {
+    color: var(--color-success);
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .acct-badge--warning {
+    color: var(--color-warning);
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .acct-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-divider);
+    background: var(--color-surface-tile);
+    color: var(--color-ink);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+  }
+  .acct-banner[hidden] {
+    display: none;
+  }
+  .acct-banner strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .acct-banner p {
+    color: var(--color-ink-muted);
+    font-size: 0.82rem;
+  }
+  .acct-banner--info {
+    border-color: rgba(37, 99, 235, 0.35);
+    background: rgba(37, 99, 235, 0.06);
+  }
+  .acct-banner--info > i {
+    color: #2563eb;
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  .acct-banner--warning {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .acct-banner--warning > i {
+    color: var(--color-warning);
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  .acct-banner--success {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.08);
+    color: var(--color-ink);
+  }
+  .acct-banner--error {
+    border-color: rgba(220, 38, 38, 0.45);
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--color-ink);
+  }
+  :global(html.lp-dark) .acct-banner--info > i {
+    color: #60a5fa;
+  }
+  .acct-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .acct-form[hidden] {
+    display: none;
+  }
+  .acct-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 640px) {
+    .acct-grid-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .acct-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .acct-field label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+  .acct-prefix-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--color-divider);
+    background: var(--color-surface);
+  }
+  .acct-prefix-wrap:focus-within {
+    border-color: var(--color-ink);
+  }
+  .acct-prefix {
+    display: grid;
+    place-items: center;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+    background: var(--color-surface-tile);
+    border-right: 1px solid var(--color-divider);
+  }
+  .acct-prefix-wrap input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-ink);
+    padding: 10px 13px;
+    outline: none;
+  }
+  .acct-status {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-ink-muted);
+  }
+  .acct-status[data-state='available'] {
+    color: var(--color-success);
+  }
+  .acct-status[data-state='current'] {
+    color: var(--color-ink-muted);
+  }
+  .acct-status[data-state='taken'],
+  .acct-status[data-state='invalid'],
+  .acct-status[data-state='error'] {
+    color: var(--color-danger);
+  }
+  :global(html.lp-dark) .acct-status[data-state='taken'],
+  :global(html.lp-dark) .acct-status[data-state='invalid'],
+  :global(html.lp-dark) .acct-status[data-state='error'] {
+    color: #f87171;
+  }
+  .acct-hint {
+    font-size: 0.78rem;
+    color: var(--color-ink-muted);
+  }
+  .acct-current-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-divider);
+  }
+  .acct-mini-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+    margin-bottom: 2px;
+  }
+  .acct-mono-value {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    word-break: break-all;
+  }
+  .acct-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+  .acct-check input {
+    accent-color: var(--color-primary);
+  }
+  .acct-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .acct-oauth-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .acct-oauth-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--color-divider);
+    background: var(--color-canvas);
+    flex-wrap: wrap;
+  }
+  .acct-oauth-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .acct-oauth-info > i {
+    font-size: 20px;
+    color: var(--color-ink);
+  }
+  .acct-oauth-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .acct-oauth-state {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-ink-muted);
+  }
+</style>
+
+<script>
+  import authAdapter, { baClient, fetchBetterAuthProviders, setLocalPassword } from '../client';
+  import {
+    createUsernameAvailabilityChecker,
+    mapUsernameErrorCode,
+    normalizeUsername,
+    type UsernameCheckState,
+  } from './usernameCheck';
+
+  const toast = (msg: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    const fn = (window as any).__labrepo_showToast;
+    if (typeof fn === 'function') fn(msg, type);
+  };
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const flashEl = document.getElementById('acct-flash');
+    const promptEl = document.getElementById('acct-username-prompt');
+    const currentHandleEl = document.getElementById('acct-current-handle');
+    const profileForm = document.getElementById('acct-profile-form') as HTMLFormElement | null;
+    const nameInput = document.getElementById('acct-name-input') as HTMLInputElement | null;
+    const usernameInput = document.getElementById('acct-username-input') as HTMLInputElement | null;
+    const usernameStatusEl = document.getElementById('acct-username-status');
+    const profileSubmit = document.getElementById('acct-profile-submit') as HTMLButtonElement | null;
+
+    const smtpWarning = document.getElementById('acct-smtp-warning');
+    const currentEmailEl = document.getElementById('acct-current-email');
+    const emailBadge = document.getElementById('acct-email-badge');
+    const emailBadgeText = document.getElementById('acct-email-badge-text');
+    const resendVerifyBtn = document.getElementById('acct-resend-verify-btn') as HTMLButtonElement | null;
+    const emailForm = document.getElementById('acct-email-form') as HTMLFormElement | null;
+    const newEmailInput = document.getElementById('acct-new-email-input') as HTMLInputElement | null;
+    const emailFlowHint = document.getElementById('acct-email-flow-hint');
+    const emailSubmit = document.getElementById('acct-email-submit') as HTMLButtonElement | null;
+
+    const pwSub = document.getElementById('acct-password-sub');
+    const changePwForm = document.getElementById('acct-change-pw-form') as HTMLFormElement | null;
+    const curPwInput = document.getElementById('acct-cur-pw') as HTMLInputElement | null;
+    const newPwInput = document.getElementById('acct-new-pw') as HTMLInputElement | null;
+    const confirmPwInput = document.getElementById('acct-confirm-pw') as HTMLInputElement | null;
+    const revokeOthersInput = document.getElementById('acct-revoke-others') as HTMLInputElement | null;
+    const changePwSubmit = document.getElementById('acct-change-pw-submit') as HTMLButtonElement | null;
+
+    const setPwForm = document.getElementById('acct-set-pw-form') as HTMLFormElement | null;
+    const setNewPwInput = document.getElementById('acct-set-new-pw') as HTMLInputElement | null;
+    const setConfirmPwInput = document.getElementById('acct-set-confirm-pw') as HTMLInputElement | null;
+    const setPwSubmit = document.getElementById('acct-set-pw-submit') as HTMLButtonElement | null;
+
+    function showFlash(msg: string, kind: 'success' | 'error' | 'info' | 'warning') {
+      if (!flashEl) return;
+      flashEl.className = `acct-banner acct-banner--${kind}`;
+      flashEl.textContent = msg;
+      flashEl.hidden = false;
+    }
+
+    // Handle redirect feedback from email verification / email change / OAuth linking
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('email') === 'updated') {
+      showFlash('Your login email address has been updated and verified.', 'success');
+      window.history.replaceState({}, '', '/account');
+    } else if (params.get('email') === 'verified') {
+      showFlash('Your email address has been verified.', 'success');
+      window.history.replaceState({}, '', '/account');
+    } else if (params.get('linked')) {
+      showFlash(`Connected ${params.get('linked')} account.`, 'success');
+      window.history.replaceState({}, '', '/account');
+    } else if (params.get('error')) {
+      showFlash(`Action failed: ${params.get('error')}`, 'error');
+      window.history.replaceState({}, '', '/account');
+    }
+
+    let currentUser = await authAdapter.refreshSession();
+    if (!currentUser) {
+      window.location.href = '/login?redirect=/account';
+      return;
+    }
+
+    let savedName = currentUser.displayName || '';
+    let savedUsername = currentUser.displayUsername || currentUser.username || '';
+    let usernameState: UsernameCheckState = savedUsername ? 'current' : 'idle';
+    let emailConfigured = true;
+    let providerMeta = await fetchBetterAuthProviders();
+    let linkedAccounts: Array<{ id?: string; providerId: string; accountId?: string }> = [];
+
+    function syncProfileUI() {
+      if (!currentUser) return;
+      savedName = currentUser.displayName || '';
+      savedUsername = currentUser.displayUsername || currentUser.username || '';
+      if (nameInput) nameInput.value = savedName;
+      if (usernameInput) usernameInput.value = savedUsername;
+      if (currentHandleEl) {
+        currentHandleEl.hidden = !savedUsername;
+        currentHandleEl.textContent = savedUsername ? `@${savedUsername}` : '';
+      }
+      if (promptEl) promptEl.hidden = Boolean(savedUsername);
+      if (currentEmailEl) currentEmailEl.textContent = currentUser.email || '';
+
+      const verified = Boolean(currentUser.emailVerified);
+      if (emailBadge) {
+        emailBadge.classList.toggle('acct-badge--success', verified);
+        emailBadge.classList.toggle('acct-badge--warning', !verified);
+        const icon = emailBadge.querySelector('i');
+        if (icon) icon.className = `bi ${verified ? 'bi-patch-check-fill' : 'bi-exclamation-circle'}`;
+      }
+      if (emailBadgeText) emailBadgeText.textContent = verified ? 'Verified' : 'Unverified';
+      if (resendVerifyBtn) resendVerifyBtn.hidden = verified;
+      if (emailFlowHint) {
+        emailFlowHint.textContent = verified
+          ? 'We will send a confirmation link to your current email first, then a verification link to the new address.'
+          : 'We will send a verification link to the new email address. Your login email updates once verified.';
+      }
+    }
+
+    function syncProfileSubmit() {
+      if (!profileSubmit) return;
+      const nextName = nameInput?.value.trim() || '';
+      const rawUsername = usernameInput?.value.trim() || '';
+      const nameChanged = nextName !== savedName && nextName.length > 0;
+      const userChanged = normalizeUsername(rawUsername) !== normalizeUsername(savedUsername);
+
+      if (userChanged && usernameState !== 'available') {
+        profileSubmit.disabled = true;
+        return;
+      }
+      profileSubmit.disabled = !nameChanged && !(userChanged && usernameState === 'available');
+    }
+
+    const checker = createUsernameAvailabilityChecker({
+      getCurrentUsername: () => savedUsername,
+      onStateChange: (res) => {
+        usernameState = res.state;
+        if (usernameStatusEl) {
+          usernameStatusEl.dataset.state = res.state;
+          usernameStatusEl.textContent =
+            res.message || '3–24 chars: letters, numbers, dots, or underscores. Case is preserved for display.';
+        }
+        syncProfileSubmit();
+      },
+    });
+
+    syncProfileUI();
+    if (providerMeta && !providerMeta.emailConfigured) {
+      emailConfigured = false;
+      if (smtpWarning) smtpWarning.hidden = false;
+      if (emailSubmit) emailSubmit.disabled = true;
+      if (resendVerifyBtn) resendVerifyBtn.disabled = true;
+    }
+
+    if (savedUsername) {
+      checker.schedule(savedUsername);
+    }
+    syncProfileSubmit();
+
+    nameInput?.addEventListener('input', syncProfileSubmit);
+    usernameInput?.addEventListener('input', () => {
+      checker.schedule(usernameInput.value);
+    });
+
+    profileForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nextName = nameInput?.value.trim() || '';
+      const rawUsername = usernameInput?.value.trim() || '';
+      const payload: { name?: string; username?: string; displayUsername?: string } = {};
+
+      if (nextName && nextName !== savedName) {
+        payload.name = nextName;
+      }
+      if (rawUsername && normalizeUsername(rawUsername) !== normalizeUsername(savedUsername)) {
+        const check = await checker.checkNow(rawUsername);
+        if (check.state !== 'available') {
+          toast(check.message || 'Please choose an available username.', 'error');
+          return;
+        }
+        payload.username = check.normalized;
+        payload.displayUsername = rawUsername;
+      }
+
+      if (Object.keys(payload).length === 0) return;
+
+      if (profileSubmit) {
+        profileSubmit.disabled = true;
+        profileSubmit.textContent = 'Saving...';
+      }
+
+      try {
+        const res = await baClient.updateUser(payload as any);
+        if ((res as any)?.error) {
+          const err = (res as any).error;
+          const msg = err?.code?.includes('USERNAME')
+            ? mapUsernameErrorCode(err)
+            : err?.message || 'Failed to update profile.';
+          toast(msg, 'error');
+          if (payload.username) void checker.checkNow(rawUsername);
+          return;
+        }
+        currentUser = await authAdapter.refreshSession();
+        syncProfileUI();
+        if (savedUsername) checker.schedule(savedUsername);
+        toast('Profile updated.', 'success');
+      } catch (err: any) {
+        toast(err?.message || 'Failed to update profile.', 'error');
+      } finally {
+        if (profileSubmit) {
+          profileSubmit.textContent = 'Save Profile';
+          syncProfileSubmit();
+        }
+      }
+    });
+
+    // Resend verification email
+    resendVerifyBtn?.addEventListener('click', async () => {
+      if (!currentUser?.email || !emailConfigured) return;
+      resendVerifyBtn.disabled = true;
+      resendVerifyBtn.textContent = 'Sending...';
+      try {
+        const res = await baClient.sendVerificationEmail({
+          email: currentUser.email,
+          callbackURL: '/account?email=verified',
+        });
+        if ((res as any)?.error) {
+          toast((res as any).error.message || 'Failed to send verification email.', 'error');
+          return;
+        }
+        toast('Verification email sent. Check your inbox.', 'success');
+        showFlash(`Verification email sent to ${currentUser.email}.`, 'info');
+      } catch (err: any) {
+        toast(err?.message || 'Failed to send verification email.', 'error');
+      } finally {
+        resendVerifyBtn.disabled = !emailConfigured;
+        resendVerifyBtn.textContent = 'Send verification email';
+      }
+    });
+
+    // Change email (strictly verified via Resend)
+    emailForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!emailConfigured) {
+        toast('Email delivery (Resend) is not configured on the server.', 'error');
+        return;
+      }
+      const newEmail = newEmailInput?.value.trim().toLowerCase() || '';
+      if (!newEmail || !newEmail.includes('@')) {
+        toast('Please enter a valid email address.', 'warning');
+        return;
+      }
+      if (currentUser?.email && newEmail === currentUser.email.toLowerCase()) {
+        toast('That is already your current email address.', 'warning');
+        return;
+      }
+
+      if (emailSubmit) {
+        emailSubmit.disabled = true;
+        emailSubmit.textContent = 'Sending verification...';
+      }
+
+      try {
+        const res = await baClient.changeEmail({
+          newEmail,
+          callbackURL: '/account?email=updated',
+        });
+        if ((res as any)?.error) {
+          toast((res as any).error.message || 'Could not request email change.', 'error');
+          return;
+        }
+        if (newEmailInput) newEmailInput.value = '';
+        const msg = currentUser?.emailVerified
+          ? 'If that address is eligible, we sent a confirmation link to your current email. Approve it to verify your new address.'
+          : 'If that address is eligible, we sent a verification link to your new email address.';
+        showFlash(msg, 'info');
+        toast('Email change verification initiated.', 'success');
+      } catch (err: any) {
+        toast(err?.message || 'Could not request email change.', 'error');
+      } finally {
+        if (emailSubmit) {
+          emailSubmit.disabled = !emailConfigured;
+          emailSubmit.textContent = 'Request Email Change';
+        }
+      }
+    });
+
+    // Accounts (credential vs OAuth)
+    function renderOAuthRow(provider: 'google' | 'github') {
+      const stateEl = document.getElementById(`acct-${provider}-state`);
+      const btn = document.getElementById(`acct-${provider}-action`) as HTMLButtonElement | null;
+      if (!stateEl || !btn) return;
+
+      const enabled = Boolean(providerMeta?.social?.[provider]);
+      const linked = linkedAccounts.find((a) => a.providerId === provider);
+      const totalSignInMethods = linkedAccounts.length;
+
+      if (linked) {
+        stateEl.textContent = 'Connected';
+        btn.textContent = 'Disconnect';
+        btn.disabled = totalSignInMethods <= 1;
+        btn.title = totalSignInMethods <= 1 ? 'Add a password or another provider before disconnecting.' : '';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            const res = await baClient.unlinkAccount({ providerId: provider, accountId: linked.accountId });
+            if ((res as any)?.error) {
+              toast((res as any).error.message || `Failed to disconnect ${provider}.`, 'error');
+              return;
+            }
+            toast(`Disconnected ${provider}.`, 'success');
+            await loadAccounts();
+          } catch (err: any) {
+            toast(err?.message || `Failed to disconnect ${provider}.`, 'error');
+          } finally {
+            renderOAuthRow(provider);
+          }
+        };
+      } else if (!enabled) {
+        stateEl.textContent = 'Not configured in server env';
+        btn.textContent = 'Unavailable';
+        btn.disabled = true;
+        btn.onclick = null;
+      } else {
+        stateEl.textContent = 'Not connected';
+        btn.textContent = 'Connect';
+        btn.disabled = false;
+        btn.title = '';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            const res = await baClient.linkSocial({
+              provider,
+              callbackURL: `/account?linked=${provider}`,
+              errorCallbackURL: `/account?error=${provider}_link_failed`,
+            });
+            if ((res as any)?.error) {
+              toast((res as any).error.message || `Failed to connect ${provider}.`, 'error');
+              btn.disabled = false;
+            }
+          } catch (err: any) {
+            toast(err?.message || `Failed to connect ${provider}.`, 'error');
+            btn.disabled = false;
+          }
+        };
+      }
+    }
+
+    async function loadAccounts() {
+      try {
+        const res = await baClient.listAccounts();
+        linkedAccounts = Array.isArray((res as any)?.data) ? (res as any).data : [];
+      } catch {
+        linkedAccounts = [];
+      }
+
+      const hasCredential = linkedAccounts.some((a) => a.providerId === 'credential');
+      if (hasCredential) {
+        if (pwSub) pwSub.textContent = 'Update your password and optionally sign out of other devices.';
+        if (changePwForm) changePwForm.hidden = false;
+        if (setPwForm) setPwForm.hidden = true;
+      } else {
+        if (pwSub) pwSub.textContent = 'Set a local password to sign in with email or username in addition to OAuth.';
+        if (changePwForm) changePwForm.hidden = true;
+        if (setPwForm) setPwForm.hidden = false;
+      }
+
+      renderOAuthRow('google');
+      renderOAuthRow('github');
+    }
+
+    await loadAccounts();
+
+    // Change password
+    changePwForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPassword = curPwInput?.value || '';
+      const newPassword = newPwInput?.value || '';
+      const confirmPassword = confirmPwInput?.value || '';
+      const revokeOtherSessions = Boolean(revokeOthersInput?.checked);
+
+      if (!currentPassword || !newPassword) {
+        toast('Please fill in your current and new password.', 'warning');
+        return;
+      }
+      if (newPassword.length < 8) {
+        toast('New password must be at least 8 characters.', 'warning');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        toast('New passwords do not match.', 'error');
+        return;
+      }
+
+      if (changePwSubmit) {
+        changePwSubmit.disabled = true;
+        changePwSubmit.textContent = 'Updating...';
+      }
+
+      try {
+        const res = await baClient.changePassword({
+          currentPassword,
+          newPassword,
+          revokeOtherSessions,
+        });
+        if ((res as any)?.error) {
+          toast((res as any).error.message || 'Could not update password.', 'error');
+          return;
+        }
+        changePwForm.reset();
+        if (revokeOthersInput) revokeOthersInput.checked = true;
+        toast('Password updated successfully.', 'success');
+      } catch (err: any) {
+        toast(err?.message || 'Could not update password.', 'error');
+      } finally {
+        if (changePwSubmit) {
+          changePwSubmit.disabled = false;
+          changePwSubmit.textContent = 'Update Password';
+        }
+      }
+    });
+
+    // Set password (OAuth-only accounts)
+    setPwForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newPassword = setNewPwInput?.value || '';
+      const confirmPassword = setConfirmPwInput?.value || '';
+
+      if (newPassword.length < 8) {
+        toast('Password must be at least 8 characters.', 'warning');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        toast('Passwords do not match.', 'error');
+        return;
+      }
+
+      if (setPwSubmit) {
+        setPwSubmit.disabled = true;
+        setPwSubmit.textContent = 'Setting password...';
+      }
+
+      try {
+        const res = await setLocalPassword(newPassword);
+        if (res.error) {
+          toast(res.error, 'error');
+          return;
+        }
+        setPwForm.reset();
+        toast('Password set. You can now sign in with your email or username.', 'success');
+        await loadAccounts();
+      } catch (err: any) {
+        toast(err?.message || 'Could not set password.', 'error');
+      } finally {
+        if (setPwSubmit) {
+          setPwSubmit.disabled = false;
+          setPwSubmit.textContent = 'Set Password';
+        }
+      }
+    });
+  });
+</script>

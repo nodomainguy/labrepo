@@ -162,7 +162,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <ul id="audit-list" class="admin-list" style="max-height: 380px; overflow-y: auto;">
                 <li class="admin-list__placeholder text-muted text-caption">Loading...</li>
               </ul>
-              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: #fafafa;">
+              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: var(--color-surface-tile);">
                 <button id="audit-prev" class="btn btn--sm btn--ghost">Previous</button>
                 <button id="audit-next" class="btn btn--sm btn--ghost">Next</button>
               </div>
@@ -176,7 +176,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <ul id="flag-list" class="admin-list" style="max-height: 380px; overflow-y: auto;">
                 <li class="admin-list__placeholder text-muted text-caption">Loading...</li>
               </ul>
-              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: #fafafa;">
+              <div style="display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-divider); background: var(--color-surface-tile);">
                 <button id="flag-prev" class="btn btn--sm btn--ghost">Previous</button>
                 <button id="flag-next" class="btn btn--sm btn--ghost">Next</button>
               </div>
@@ -193,7 +193,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
             <button class="btn btn--primary btn--sm" id="btn-create-announcement"><i class="bi bi-plus-lg"></i> New</button>
           </div>
 
-          <div id="announcement-form-container" class="admin-card mb-6" style="display: none; text-align: left; background: #ffffff; border: 1px solid var(--color-ink); border-radius: 0;">
+          <div id="announcement-form-container" class="admin-card mb-6" style="display: none; text-align: left; background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: 0;">
             <div class="flex items-center justify-between mb-5">
               <h3 class="text-body-strong m-0 text-[1.1rem]" id="announcement-form-title">Create Announcement</h3>
             </div>
@@ -310,11 +310,11 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
               <div class="p-5 flex flex-col gap-6">
                 <p class="text-caption text-muted m-0">Upload a default social preview image (1200x630px recommended).</p>
                 
-                <div class="og-preview-card border border-[#e4e4e7] overflow-hidden bg-[#fafafa]">
-                  <div class="aspect-video bg-[#f4f4f5] relative flex items-center justify-center text-[#71717a]" id="og-image-preview">
+                <div class="og-preview-card border border-[var(--color-divider)] overflow-hidden bg-[var(--color-canvas)]">
+                  <div class="aspect-video bg-[var(--color-surface-tile)] relative flex items-center justify-center text-[var(--color-ink-muted)]" id="og-image-preview">
                     No image uploaded
                   </div>
-                  <div class="p-4 border-t border-[#e4e4e7] bg-white">
+                  <div class="p-4 border-t border-[var(--color-divider)] bg-[var(--color-surface)]">
                     <div class="text-caption text-muted whitespace-nowrap overflow-hidden text-ellipsis mb-1" id="og-site-name">{displayUrl}</div>
                     <div class="text-body-strong whitespace-nowrap overflow-hidden text-ellipsis mb-1" id="og-preview-title">{defaultSEO.title}</div>
                     <div class="text-caption text-muted line-clamp-2" id="og-preview-desc">{defaultSEO.description}</div>
@@ -322,7 +322,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
                 </div>
 
                 <form id="seo-image-form" class="flex flex-col gap-6">
-                  <div class="flex items-center gap-4 bg-[#fafafa] p-3 border border-[#e4e4e7]">
+                  <div class="flex items-center gap-4 bg-[var(--color-surface-tile)] p-3 border border-[var(--color-divider)]">
                     <label for="seo-image" class="btn btn--dark-utility m-0 whitespace-nowrap cursor-pointer">
                       <i class="bi bi-folder2-open mr-2"></i> Choose File
                     </label>
@@ -1113,7 +1113,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         text-align: center;
         border: 1px solid var(--color-divider);
         border-radius: 0;
-        background: #ffffff;
+        background: var(--color-surface);
       }
       .admin-card--hero { padding: var(--space-12) var(--space-8); }
       .admin-card__icon-badge {
@@ -1127,7 +1127,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       /* Tabs */
       .admin-tabs {
         display: flex; gap: 2px; padding: 4px;
-        background: #fafafa;
+        background: var(--color-surface-tile);
         border: 1px solid var(--color-divider);
         border-radius: 0;
         overflow-x: auto;
@@ -1139,15 +1139,15 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         font-size: 0.84rem; font-weight: 600; cursor: pointer;
         transition: all var(--transition-fast); white-space: nowrap;
       }
-      .admin-tab:hover { color: var(--color-ink); background: #f4f4f5; }
-      .admin-tab.active { color: #ffffff; background: #09090b; }
+      .admin-tab:hover { color: var(--color-ink); background: var(--color-surface); }
+      .admin-tab.active { color: var(--color-surface); background: var(--color-ink); }
       .admin-tab i { font-size: 0.9em; }
 
       /* Stat cards */
       .admin-stat-card {
         display: flex; align-items: center; gap: 14px; padding: 18px 20px;
         border: 1px solid var(--color-divider); border-radius: 0;
-        background: #ffffff;
+        background: var(--color-surface);
         transition: border-color var(--transition-fast);
       }
       .admin-stat-card:hover { border-color: var(--color-ink); }
@@ -1158,8 +1158,9 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         color: var(--color-primary); background: var(--color-primary-soft);
         border: 1px solid rgba(220, 38, 38, 0.2);
       }
-      .admin-stat-card__icon--warning { color: var(--color-warning); background: #fffbeb; border-color: rgba(180, 83, 9, 0.25); }
-      .admin-stat-card__icon--info { color: #1d4ed8; background: #eff6ff; border-color: rgba(29, 78, 216, 0.25); }
+      .admin-stat-card__icon--warning { color: var(--color-warning); background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.28); }
+      .admin-stat-card__icon--info { color: #2563eb; background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.28); }
+      html.lp-dark .admin-stat-card__icon--info { color: #60a5fa; }
       .admin-stat-card__value {
         font-family: var(--font-display); font-size: 1.5rem; font-weight: 700;
         letter-spacing: -0.04em; line-height: 1.15; color: var(--color-ink);
@@ -1169,12 +1170,12 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       /* Panel sections */
       .admin-panel-section {
         border: 1px solid var(--color-divider); border-radius: 0;
-        background: #ffffff; overflow: hidden;
+        background: var(--color-surface); overflow: hidden;
       }
       .admin-panel-section__header {
         display: flex; align-items: center; justify-content: space-between;
         gap: 12px; padding: 14px 20px;
-        border-bottom: 1px solid var(--color-divider); background: #fafafa;
+        border-bottom: 1px solid var(--color-divider); background: var(--color-surface-tile);
       }
       .admin-panel-section__header h2 { font-size: 0.9rem; }
       .admin-panel-section__header h2 i { margin-right: 6px; color: var(--color-ink-muted); font-size: 0.85em; }
@@ -1187,12 +1188,12 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         transition: background var(--transition-fast);
       }
       .admin-list__item:last-child { border-bottom: none; }
-      .admin-list__item:hover { background: #fafafa; }
+      .admin-list__item:hover { background: var(--color-surface-tile); }
       .admin-list__item--flag { align-items: center; }
       .admin-list__item-icon {
         display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px;
         border-radius: 0; font-size: 0.82rem;
-        color: var(--color-ink-muted); background: #f4f4f5;
+        color: var(--color-ink-muted); background: var(--color-surface-tile);
       }
       .admin-list__item-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .admin-list__placeholder { padding: 28px 20px; text-align: center; }
@@ -1203,17 +1204,18 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         border-radius: 0; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
         letter-spacing: 0.04em; text-transform: uppercase;
       }
-      .admin-badge--danger { color: var(--color-danger); background: #fef2f2; border: 1px solid rgba(220, 38, 38, 0.25); }
-      .admin-badge--warning { color: var(--color-warning); background: #fffbeb; border: 1px solid rgba(180, 83, 9, 0.25); }
-      .admin-badge--info { color: #1d4ed8; background: #eff6ff; border: 1px solid rgba(29, 78, 216, 0.25); }
-      .admin-badge--success { color: var(--color-success); background: #ecfdf5; border: 1px solid rgba(4, 120, 87, 0.25); }
+      .admin-badge--danger { color: var(--color-danger); background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); }
+      .admin-badge--warning { color: var(--color-warning); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+      .admin-badge--info { color: #2563eb; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); }
+      html.lp-dark .admin-badge--info { color: #60a5fa; }
+      .admin-badge--success { color: var(--color-success); background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); }
 
       /* Danger button */
       .btn--danger {
-        color: var(--color-danger); background: #fef2f2; border-color: rgba(220, 38, 38, 0.35);
+        color: var(--color-danger); background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.35);
       }
       .btn--danger:hover {
-        color: #ffffff; background: var(--color-danger); border-color: var(--color-danger);
+        color: #ffffff; background: #dc2626; border-color: #dc2626;
       }
 
       /* ===== USER LIST ===== */
@@ -1224,9 +1226,9 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         transition: background var(--transition-fast);
       }
       .admin-user-row:last-child { border-bottom: none; }
-      .admin-user-row:hover { background: #fafafa; }
-      .admin-user-row--suspended { background: #fef2f2; }
-      .admin-user-row--suspended:hover { background: #fee2e2; }
+      .admin-user-row:hover { background: var(--color-surface-tile); }
+      .admin-user-row--suspended { background: rgba(220, 38, 38, 0.08); }
+      .admin-user-row--suspended:hover { background: rgba(220, 38, 38, 0.14); }
 
       .admin-user-row__main {
         display: flex; align-items: center; justify-content: space-between;
@@ -1236,10 +1238,10 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       .admin-user-row__avatar {
         display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
         border-radius: 0; font-size: 1rem;
-        color: var(--color-ink-muted); background: #f4f4f5; border: 1px solid var(--color-divider);
+        color: var(--color-ink-muted); background: var(--color-surface-tile); border: 1px solid var(--color-divider);
       }
       .admin-user-row__avatar--suspended {
-        color: var(--color-danger); background: #fef2f2; border-color: rgba(220, 38, 38, 0.3);
+        color: var(--color-danger); background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.3);
       }
       .admin-user-row__info { min-width: 0; }
       .admin-user-row__id {
@@ -1262,7 +1264,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       }
       .admin-learn-card {
         padding: 24px; border: 1px solid var(--color-divider); border-radius: 0;
-        background: #ffffff;
+        background: var(--color-surface);
         transition: border-color var(--transition-fast);
       }
       .admin-learn-card:hover { border-color: var(--color-ink); }
@@ -1275,21 +1277,22 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         border-radius: 0; font-size: 0.95rem;
         color: var(--color-primary); background: var(--color-primary-soft);
       }
-      .admin-learn-card__icon--danger { color: var(--color-danger); background: #fef2f2; }
-      .admin-learn-card__icon--success { color: var(--color-success); background: #ecfdf5; }
-      .admin-learn-card__icon--info { color: #1d4ed8; background: #eff6ff; }
+      .admin-learn-card__icon--danger { color: var(--color-danger); background: rgba(220, 38, 38, 0.1); }
+      .admin-learn-card__icon--success { color: var(--color-success); background: rgba(16, 185, 129, 0.1); }
+      .admin-learn-card__icon--info { color: #2563eb; background: rgba(59, 130, 246, 0.1); }
+      html.lp-dark .admin-learn-card__icon--info { color: #60a5fa; }
 
       .admin-learn-card p { font-size: 0.88rem; line-height: 1.6; color: var(--color-ink-muted); margin-top: 8px; }
       .admin-learn-card p strong { color: var(--color-ink); }
       .admin-learn-card code {
         padding: 1px 6px; border-radius: 0;
-        background: #f4f4f5; border: 1px solid var(--color-divider); font-size: 0.8em; font-family: var(--font-mono);
+        background: var(--color-surface-tile); border: 1px solid var(--color-divider); font-size: 0.8em; font-family: var(--font-mono);
       }
 
       .admin-learn-card__rules { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
       .admin-learn-rule {
         display: flex; align-items: flex-start; gap: 10px;
-        padding: 12px; border-radius: 0; background: #fafafa;
+        padding: 12px; border-radius: 0; background: var(--color-surface-tile);
         border: 1px solid var(--color-divider);
       }
       .admin-learn-rule strong { color: var(--color-ink); font-size: 0.85rem; display: block; margin-bottom: 2px; }
@@ -1316,7 +1319,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
         border-bottom: 1px solid var(--color-divider);
       }
       .admin-learn-card__table > div:last-child { border-bottom: none; }
-      .admin-learn-card__table > div:nth-child(odd) { background: #fafafa; }
+      .admin-learn-card__table > div:nth-child(odd) { background: var(--color-surface-tile); }
 
       .admin-learn-card__tags {
         display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
@@ -1324,7 +1327,7 @@ const displayUrl = siteUrl.replace(/^https?:\/\//, '');
       .admin-ext-tag {
         padding: 3px 8px; border-radius: 0; font-size: 0.75rem; font-weight: 600;
         font-family: var(--font-mono);
-        background: #fafafa; border: 1px solid var(--color-divider); color: var(--color-ink-muted);
+        background: var(--color-surface-tile); border: 1px solid var(--color-divider); color: var(--color-ink-muted);
       }
       .admin-ext-tag--more { color: var(--color-primary); background: var(--color-primary-soft); border-color: rgba(220, 38, 38, 0.25); }
 

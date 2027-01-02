@@ -80,10 +80,16 @@ if (!userId) {
             .map((item: any) => {
               const daysColor =
                 item.remaining_days <= 1
-                  ? "#dc2626"
+                  ? "var(--color-danger)"
                   : item.remaining_days <= 3
-                    ? "#b45309"
-                    : "#047857";
+                    ? "var(--color-warning)"
+                    : "var(--color-success)";
+              const daysBg =
+                item.remaining_days <= 1
+                  ? "rgba(220, 38, 38, 0.12)"
+                  : item.remaining_days <= 3
+                    ? "rgba(245, 158, 11, 0.12)"
+                    : "rgba(16, 185, 129, 0.12)";
               return `
               <div class="store-utility-card animate-fade-in mb-4" style="padding: var(--space-4) var(--space-6);">
                 <div class="flex items-center justify-between flex-wrap gap-4">
@@ -92,7 +98,7 @@ if (!userId) {
                     <div>
                       <div class="text-body-strong mb-1">${item.name}</div>
                       <div class="flex gap-4 items-center text-caption text-muted">
-                        <span class="btn--dark-utility p-1 rounded" style="background-color: ${daysColor}14; color: ${daysColor}; border-color: ${daysColor}40;">${item.remaining_days}d left</span>
+                        <span class="btn--dark-utility p-1 rounded" style="background-color: ${daysBg}; color: ${daysColor}; border-color: ${daysColor};">${item.remaining_days}d left</span>
                         <span>${item.item_type}</span>
                         <span>Deleted ${new Date(item.deleted_at).toLocaleDateString()}</span>
                       </div>
@@ -100,7 +106,7 @@ if (!userId) {
                   </div>
                   <div class="flex gap-4">
                     <button class="btn btn--secondary-pill btn-restore" data-id="${item.id}">Restore</button>
-                    <button class="btn btn--secondary-pill btn-perma-delete" style="color: #ff3b30; border-color: #ff3b30;" data-id="${item.id}" data-name="${item.name}">Delete Forever</button>
+                    <button class="btn btn--secondary-pill btn-perma-delete" style="color: var(--color-danger); border-color: var(--color-danger);" data-id="${item.id}" data-name="${item.name}">Delete Forever</button>
                   </div>
                 </div>
               </div>

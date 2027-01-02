@@ -1,4 +1,5 @@
 import { createAuthClient } from 'better-auth/client';
+import { usernameClient } from 'better-auth/client/plugins';
 import {
   readAuthBootstrap,
   type AuthStateListener,
@@ -10,19 +11,36 @@ import {
 const baClient = createAuthClient({
   baseURL: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4321',
   basePath: '/api/auth',
+  plugins: [usernameClient()],
   fetchOptions: {
     credentials: 'include',
   },
 });
 
+export interface BetterAuthProvidersMeta {
+  provider: 'better-auth';
+  social: {
+    google: boolean;
+    github: boolean;
+  };
+  emailConfigured: boolean;
+  username: {
+    minLength: number;
+    maxLength: number;
+  };
+}
+
 function mapSessionUser(raw: any): ClientAuthUser | null {
   if (!raw?.id) return null;
   const role: 'admin' | 'user' = raw.role === 'admin' ? 'admin' : 'user';
+  const displayName = raw.name || raw.displayUsername || raw.username || undefined;
   return {
     id: raw.id,
-    username: raw.name || undefined,
-    displayName: raw.name || undefined,
+    username: raw.username || undefined,
+    displayUsername: raw.displayUsername || undefined,
+    displayName,
     email: raw.email || undefined,
+    emailVerified: typeof raw.emailVerified === 'boolean' ? raw.emailVerified : undefined,
     avatarUrl: raw.image || undefined,
     role,
   };
@@ -55,21 +73,24 @@ class BetterAuthClientAdapter implements ClientAuthAdapter {
       return Promise.resolve(bootstrapped);
     }
     if (this.readyPromise) return this.readyPromise;
-    this.readyPromise = baClient
-      .getSession()
-      .then((res) => {
-        const user = mapSessionUser((res as any)?.data?.user);
-        this.cachedUser = user;
-        return user;
-      })
-      .catch(() => {
-        this.cachedUser = null;
-        return null;
-      })
-      .finally(() => {
-        this.readyPromise = null;
-      });
+    this.readyPromise = this.refreshSession().finally(() => {
+      this.readyPromise = null;
+    });
     return this.readyPromise;
+  }
+
+  async refreshSession(): Promise<ClientAuthUser | null> {
+    try {
+      const res = await baClient.getSession({
+        query: { disableCookieCache: true },
+      });
+      const user = mapSessionUser((res as any)?.data?.user);
+      this.setUser(user);
+      return user;
+    } catch {
+      this.setUser(null);
+      return null;
+    }
   }
 
   getUser(): ClientAuthUser | null {
@@ -143,6 +164,30 @@ class BetterAuthClientAdapter implements ClientAuthAdapter {
       this.listeners.delete(listener);
     };
   }
+}
+
+export async function fetchBetterAuthProviders(): Promise<BetterAuthProvidersMeta | null> {
+  try {
+    const res = await fetch('/api/auth/providers', { credentials: 'include' });
+    if (!res.ok) return null;
+    return (await res.json()) as BetterAuthProvidersMeta;
+  } catch {
+    return null;
+  }
+}
+
+export async function setLocalPassword(newPassword: string): Promise<{ error?: string }> {
+  const res = await fetch('/api/user/set-password', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newPassword }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { error: data.error || 'Failed to set password.' };
+  }
+  return {};
 }
 
 export { baClient };

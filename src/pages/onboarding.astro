@@ -28,7 +28,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         <!-- Step 1: Welcome -->
         <div class="onboarding__step active" data-step="1">
           <div class="onboarding__step-content">
-            <div class="lp-wordmark text-3xl text-[#09090b] mb-4 animate-fade-in">labrepo</div>
+            <div class="lp-wordmark text-3xl text-ink mb-4 animate-fade-in">labrepo</div>
             <h1 class="text-display-lg mb-4 animate-fade-in">Welcome to your lab workspace</h1>
             <p class="text-lead text-muted mb-12 animate-fade-in">
               A safe, organized home for all your college lab work.
@@ -258,7 +258,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
                 <i class="bi bi-google"></i> Connect Google Drive
               </button>
               <p class="text-caption text-muted mt-4">
-                <a href="/privacy" target="_blank" class="underline decoration-[#d4d4d8] underline-offset-4 hover:decoration-[#dc2626] text-[#09090b]">Read our Google Drive Privacy Policy</a><br/>
+                <a href="/privacy" target="_blank" class="underline decoration-[#71717a] underline-offset-4 hover:decoration-[#dc2626] text-ink">Read our Google Drive Privacy Policy</a><br/>
                 <span class="text-[11px] opacity-75">* labrepo scopes access strictly to files and folders created inside your workspace (`drive.file`).</span>
               </p>
             </div>
@@ -534,9 +534,9 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
       }
       
       .btn-gdrive-black {
-        background: #09090b;
-        color: #ffffff;
-        border: 1px solid #09090b;
+        background: var(--color-ink);
+        color: var(--color-surface);
+        border: 1px solid var(--color-ink);
         border-radius: 0;
         padding: 11px 20px;
         display: inline-flex;
@@ -544,11 +544,12 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         gap: 10px;
         font-weight: 600;
         cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       }
       .btn-gdrive-black:hover:not(:disabled) {
         background: var(--color-primary);
         border-color: var(--color-primary);
+        color: #ffffff;
       }
       .btn-gdrive-black:disabled {
         opacity: 0.65;
@@ -606,7 +607,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-4) var(--space-6);
-        background: #ffffff;
+        background: var(--color-surface);
         border: 1px solid var(--color-divider);
         border-radius: 0;
         min-width: 320px;
@@ -632,7 +633,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         align-items: center;
         gap: var(--space-2);
         padding: 6px 12px;
-        background: #ffffff;
+        background: var(--color-surface);
         border: 1px solid var(--color-divider);
         border-radius: 0;
         font-size: 13px;

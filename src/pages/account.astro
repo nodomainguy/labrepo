@@ -1,0 +1,35 @@
+---
+import Layout from '../Layouts/Layout.astro';
+import { getAuthSession } from '../auth/guards';
+import BetterAuthAccountSettings from '../auth/providers/better-auth/ui/AccountSettings.astro';
+
+const session = getAuthSession(Astro.locals);
+const isBetterAuth = __LABREPO_AUTH_PROVIDER__ === 'better-auth';
+
+if (!session.userId) {
+  return Astro.redirect('/login?redirect=/account');
+}
+
+if (__LABREPO_AUTH_PROVIDER__ === 'clerk') {
+  return Astro.redirect('/dashboard');
+}
+---
+
+<Layout title="Account Settings" showNav={true} showFooter={true}>
+  {isBetterAuth ? (
+    <BetterAuthAccountSettings />
+  ) : (
+    <section class="container container--narrow page-content">
+      <div class="card card--subtle">
+        <p class="font-mono text-caption text-primary mb-2" style="letter-spacing: 0.14em; text-transform: uppercase;">
+          Dev Mode
+        </p>
+        <h1 class="text-display-lg mb-2">Account Settings</h1>
+        <p class="text-lead text-muted">
+          Account management (username, email, password, and OAuth linking) is active when <code>AUTH_PROVIDER=better-auth</code>.
+          In dev mode, switch roles using the bottom-left dev switcher.
+        </p>
+      </div>
+    </section>
+  )}
+</Layout>

@@ -93,7 +93,7 @@ if (!userId) {
             </button>
           </div>
         </div>
-        <div style="padding: 10px 16px; background: #fafafa; border-top: 1px solid var(--color-divider); display: flex; align-items: center; gap: 8px; min-width: 0;">
+        <div style="padding: 10px 16px; background: var(--color-surface-tile); border-top: 1px solid var(--color-divider); display: flex; align-items: center; gap: 8px; min-width: 0;">
            <i class="bi bi-file-earmark-text text-muted" id="search-preview-file-icon"></i>
            <h3 class="text-body-strong truncate" id="search-preview-filename" style="margin: 0; font-size: 0.95rem; min-width: 0; flex: 1;">Loading...</h3>
         </div>
@@ -255,7 +255,7 @@ if (!userId) {
                   <span class="hide-mobile">${formatRelativeTime(file.created_at)}</span>
                   ${isPreviewable ? `<button class="btn btn--secondary-pill btn--sm btn-search-preview" data-id="${file.id}" data-name="${file.filename}" data-ext="${file.extension}"><i class="bi bi-eye"></i> Preview</button>` : ''}
                   <button class="btn btn--secondary-pill btn--sm btn-download-file" data-id="${file.id}" data-name="${file.filename}" title="Download"><i class="bi bi-download"></i></button>
-                  <button class="btn btn--ghost btn--sm btn-delete-file" data-id="${file.id}" data-name="${file.filename}" title="Delete" style="color: #ff3b30;"><i class="bi bi-trash3"></i></button>
+                  <button class="btn btn--ghost btn--sm btn-delete-file" data-id="${file.id}" data-name="${file.filename}" title="Delete" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                 </div>
               </div>
             `;
@@ -368,7 +368,7 @@ if (!userId) {
             } catch (err: any) {
               defaultContent.classList.remove('hidden');
               zoomContainer.classList.add('hidden');
-              defaultContent.innerHTML = `<div class="empty-state"><p style="color: #ff3b30;">Failed to load image</p></div>`;
+              defaultContent.innerHTML = `<div class="empty-state"><p style="color: var(--color-danger);">Failed to load image</p></div>`;
             }
             return;
           }
@@ -411,7 +411,7 @@ if (!userId) {
             } catch (err: any) {
               defaultContent.classList.remove('hidden');
               videoContainer.classList.add('hidden');
-              defaultContent.innerHTML = `<div class="empty-state"><p style="color: #ff3b30;">Failed to load media</p></div>`;
+              defaultContent.innerHTML = `<div class="empty-state"><p style="color: var(--color-danger);">Failed to load media</p></div>`;
             }
             return;
           }
@@ -449,7 +449,7 @@ if (!userId) {
               zoomContainer.classList.add('hidden');
               notebookContainer.classList.add('hidden');
               documentContainer.classList.add('hidden');
-              defaultContent.innerHTML = `<div class="empty-state"><p style="color: #ff3b30;">Failed to load document</p></div>`;
+              defaultContent.innerHTML = `<div class="empty-state"><p style="color: var(--color-danger);">Failed to load document</p></div>`;
             }
             return;
           }
@@ -567,7 +567,7 @@ if (!userId) {
       .search-result { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
       .search-result__details { min-width: 0; flex: 1; color: inherit; }
       .search-result__meta { flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
-      .search-preview-panel { position: fixed; top: var(--preview-top, 58px); right: 0; bottom: 0; z-index: var(--z-preview-panel); width: min(50%, 720px); display: flex; flex-direction: column; overflow: hidden; background: #ffffff; border-left: 1px solid var(--color-ink); box-shadow: -12px 0 36px rgba(9, 9, 11, 0.1); }
+      .search-preview-panel { position: fixed; top: var(--preview-top, 58px); right: 0; bottom: 0; z-index: var(--z-preview-panel); width: min(50%, 720px); display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface); border-left: 1px solid var(--color-divider); box-shadow: -12px 0 36px rgba(9, 9, 11, 0.18); }
       .search-preview-panel--fullscreen {
         width: 100vw !important;
         max-width: 100vw !important;
@@ -582,9 +582,9 @@ if (!userId) {
         border-radius: 0 !important;
         z-index: var(--z-preview-fullscreen) !important;
       }
-      .search-preview-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; padding: 14px 18px; background: #ffffff; border-bottom: 1px solid var(--color-divider); }
-      .search-preview-panel__content { flex: 1; min-height: 0; overflow: auto; background: #fafafa; }
-      .search-preview-code { margin: 0; padding: 24px; color: #09090b; background: transparent !important; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7; white-space: pre; tab-size: 4; }
+      .search-preview-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; padding: 14px 18px; background: var(--color-surface); border-bottom: 1px solid var(--color-divider); }
+      .search-preview-panel__content { flex: 1; min-height: 0; overflow: auto; background: var(--color-canvas); }
+      .search-preview-code { margin: 0; padding: 24px; color: var(--color-ink); background: transparent !important; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7; white-space: pre; tab-size: 4; }
       .search-preview-code code { background: transparent !important; }
       .empty-state {
         display: flex;

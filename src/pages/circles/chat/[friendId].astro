@@ -56,7 +56,7 @@ const { friendId } = Astro.params;
           <button id="mobile-menu-btn" class="btn btn--ghost btn--sm">
             <i class="bi bi-three-dots-vertical"></i>
           </button>
-          <div id="mobile-menu" class="dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid #09090b; border-radius: 0; box-shadow: 0 10px 28px rgba(9,9,11,0.12); padding: 4px; min-width: 150px; z-index: 100;">
+          <div id="mobile-menu" class="dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: 0; box-shadow: 0 10px 28px rgba(9,9,11,0.22); padding: 4px; min-width: 150px; z-index: 100;">
             <button id="clear-chat-btn-mobile" class="btn btn--ghost" style="width: 100%; text-align: left; color: var(--color-error); justify-content: flex-start; gap: 8px; display: flex; align-items: center;">
               <i class="bi bi-trash"></i> Clear Chat
             </button>
@@ -97,7 +97,7 @@ const { friendId } = Astro.params;
 
   <div id="view-twice-lightbox" class="lightbox" style="display:none;">
     <span class="lightbox-close" style="z-index: 10;">&times;</span>
-    <div id="view-twice-content" style="pointer-events: auto; background: #ffffff; border: 1px solid #09090b; padding: 18px; border-radius: 0; box-shadow: 0 20px 50px rgba(9,9,11,0.22); min-width: 260px; max-width: 90vw; max-height: 90vh; overflow-y: auto; color: #09090b;">
+    <div id="view-twice-content" style="pointer-events: auto; background: var(--color-surface); border: 1px solid var(--color-divider); padding: 18px; border-radius: 0; box-shadow: 0 20px 50px rgba(9,9,11,0.35); min-width: 260px; max-width: 90vw; max-height: 90vh; overflow-y: auto; color: var(--color-ink);">
     </div>
   </div>
 
@@ -114,7 +114,7 @@ const { friendId } = Astro.params;
   
   .chat-sidebar {
     width: 260px;
-    background: #fafafa;
+    background: var(--color-canvas);
     display: flex;
     flex-direction: column;
     border-right: 1px solid var(--color-divider);
@@ -129,7 +129,7 @@ const { friendId } = Astro.params;
     align-items: center;
     padding: 0 20px;
     border-bottom: 1px solid var(--color-divider);
-    background: #ffffff;
+    background: var(--color-surface);
   }
 
   .sidebar-title {
@@ -170,7 +170,7 @@ const { friendId } = Astro.params;
   }
 
   .nav-item:hover {
-    background: #f4f4f5;
+    background: var(--color-surface-tile);
     color: var(--color-ink);
   }
 
@@ -179,7 +179,7 @@ const { friendId } = Astro.params;
     flex-direction: column;
     flex-grow: 1;
     height: 100%;
-    background: #fafafa;
+    background: var(--color-canvas);
     overflow: hidden;
   }
 
@@ -196,7 +196,7 @@ const { friendId } = Astro.params;
     height: 60px;
     min-height: 60px;
     max-height: 60px;
-    background: #ffffff;
+    background: var(--color-surface);
     border-bottom: 1px solid var(--color-divider);
     display: flex;
     align-items: center;
@@ -264,7 +264,7 @@ const { friendId } = Astro.params;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    background: #fafafa;
+    background: var(--color-canvas);
   }
 
   .message {
@@ -294,14 +294,14 @@ const { friendId } = Astro.params;
 
   .message.sent {
     align-self: flex-end;
-    background: #09090b;
-    color: #ffffff;
-    border: 1px solid #09090b;
+    background: var(--color-ink);
+    color: var(--color-surface);
+    border: 1px solid var(--color-ink);
   }
 
   .message.received {
     align-self: flex-start;
-    background: #ffffff;
+    background: var(--color-surface);
     color: var(--color-ink);
     border: 1px solid var(--color-divider);
   }
@@ -310,17 +310,17 @@ const { friendId } = Astro.params;
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(255,255,255,0.08);
+    background: rgba(128,128,128,0.14);
     padding: 10px 12px;
     border-radius: 0;
     text-decoration: none;
     color: inherit;
     margin-top: 4px;
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(128,128,128,0.28);
     cursor: pointer;
   }
   .message.received .file-attachment {
-    background: #fafafa;
+    background: var(--color-surface-tile);
     border: 1px solid var(--color-divider);
   }
   
@@ -448,7 +448,7 @@ const { friendId } = Astro.params;
     display: flex;
     align-items: center;
     gap: 12px;
-    background: rgba(0,0,0,0.1);
+    background: rgba(128,128,128,0.15);
     padding: 6px 14px 6px 6px;
     border-radius: 30px;
     min-width: 180px;
@@ -457,7 +457,7 @@ const { friendId } = Astro.params;
     margin-bottom: 4px;
   }
   .message.sent .custom-audio {
-    background: rgba(255,255,255,0.15);
+    background: rgba(128,128,128,0.22);
   }
   .custom-audio button {
     background: var(--color-primary);
@@ -471,13 +471,13 @@ const { friendId } = Astro.params;
     box-shadow: 0 2px 5px rgba(0,0,0,0.2);
   }
   .message.sent .custom-audio button {
-    background: white;
+    background: var(--color-surface);
     color: var(--color-primary);
   }
   .custom-audio .progress-container {
     flex-grow: 1;
     height: 4px;
-    background: rgba(255,255,255,0.3);
+    background: rgba(128,128,128,0.35);
     border-radius: 2px;
     position: relative;
     cursor: pointer;
@@ -490,7 +490,7 @@ const { friendId } = Astro.params;
     width: 0%;
   }
   .message.sent .custom-audio .progress-bar {
-    background: white;
+    background: var(--color-surface);
   }
   .custom-audio .audio-dl {
     color: inherit;
@@ -518,7 +518,7 @@ const { friendId } = Astro.params;
 
   .chat-input-area {
     padding: 12px 16px;
-    background: #ffffff;
+    background: var(--color-surface);
     border-top: 1px solid var(--color-divider);
     position: sticky;
     bottom: 0;
@@ -535,7 +535,7 @@ const { friendId } = Astro.params;
     flex-grow: 1;
     display: flex;
     align-items: center;
-    background: #fafafa;
+    background: var(--color-canvas);
     border-radius: 0;
     padding: 2px 6px 2px 14px;
     border: 1px solid var(--color-divider);

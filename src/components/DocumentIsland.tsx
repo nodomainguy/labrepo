@@ -242,7 +242,7 @@ export function DocumentIsland() {
   if (error) {
     return (
       <div className="empty-state" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: '#ff3b30' }}>{error}</p>
+        <p style={{ color: 'var(--color-danger)' }}>{error}</p>
       </div>
     );
   }

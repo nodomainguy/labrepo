@@ -3,7 +3,8 @@ import { getAuthSession } from '../../../guards';
 
 const session = getAuthSession(Astro.locals);
 const user = session.user;
-const displayName = user?.displayName || user?.username || user?.email || 'Account';
+const displayName = user?.displayName || user?.displayUsername || user?.username || user?.email || 'Account';
+const handle = user?.displayUsername || user?.username;
 const initial = displayName.charAt(0).toUpperCase();
 ---
 
@@ -25,8 +26,9 @@ const initial = displayName.charAt(0).toUpperCase();
 
   <div class="ba-account__dropdown" id="ba-account-dropdown" role="menu" hidden>
     <div class="ba-account__meta">
-      <div class="ba-account__name">{displayName}</div>
-      {user?.email && <div class="ba-account__email">{user.email}</div>}
+      <div class="ba-account__name" id="ba-account-name">{displayName}</div>
+      {handle && <div class="ba-account__handle" id="ba-account-handle">@{handle}</div>}
+      {user?.email && <div class="ba-account__email" id="ba-account-email">{user.email}</div>}
       {session.isAdmin && <span class="ba-account__role">Admin</span>}
     </div>
     <div class="ba-account__sep"></div>
@@ -37,6 +39,10 @@ const initial = displayName.charAt(0).toUpperCase();
     <a href="/circles" class="ba-account__item" role="menuitem">
       <i class="bi bi-chat-square-text"></i>
       <span>Peers</span>
+    </a>
+    <a href="/account" class="ba-account__item" role="menuitem">
+      <i class="bi bi-person-gear"></i>
+      <span>Account Settings</span>
     </a>
     {session.isAdmin && (
       <a href="/admin" class="ba-account__item" role="menuitem">
@@ -64,8 +70,8 @@ const initial = displayName.charAt(0).toUpperCase();
     padding: 0;
     border-radius: 9999px;
     border: 1px solid var(--color-divider, #e4e4e7);
-    background: #09090b;
-    color: #fafafa;
+    background: var(--color-ink, #09090b);
+    color: var(--color-surface, #fafafa);
     font-family: var(--font-mono, monospace);
     font-size: 12px;
     font-weight: 700;
@@ -75,7 +81,7 @@ const initial = displayName.charAt(0).toUpperCase();
     overflow: hidden;
   }
   .ba-account__btn:hover {
-    border-color: #dc2626;
+    border-color: var(--color-primary, #dc2626);
   }
   .ba-account__avatar {
     width: 100%;
@@ -86,11 +92,11 @@ const initial = displayName.charAt(0).toUpperCase();
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    min-width: 220px;
+    min-width: 230px;
     background: var(--color-surface, #ffffff);
     color: var(--color-ink, #09090b);
     border: 1px solid var(--color-divider, #09090b);
-    box-shadow: 0 16px 40px rgba(9, 9, 11, 0.14);
+    box-shadow: 0 16px 40px rgba(9, 9, 11, 0.22);
     z-index: 9999;
     padding: 6px;
   }
@@ -101,6 +107,14 @@ const initial = displayName.charAt(0).toUpperCase();
     font-size: 13px;
     font-weight: 700;
     line-height: 1.3;
+    color: var(--color-ink);
+  }
+  .ba-account__handle {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-primary, #dc2626);
+    margin-top: 2px;
   }
   .ba-account__email {
     font-family: var(--font-mono, monospace);
@@ -118,8 +132,8 @@ const initial = displayName.charAt(0).toUpperCase();
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    background: #09090b;
-    color: #fafafa;
+    background: var(--color-ink, #09090b);
+    color: var(--color-surface, #fafafa);
   }
   .ba-account__sep {
     height: 1px;
@@ -134,7 +148,7 @@ const initial = displayName.charAt(0).toUpperCase();
     padding: 8px 10px;
     border: none;
     background: transparent;
-    color: inherit;
+    color: var(--color-ink);
     font-size: 12.5px;
     font-weight: 500;
     text-decoration: none;
@@ -145,7 +159,13 @@ const initial = displayName.charAt(0).toUpperCase();
     background: var(--color-surface-tile, #f4f4f5);
   }
   .ba-account__item--danger {
-    color: #dc2626;
+    color: var(--color-danger, #dc2626);
+  }
+  :global(html.lp-dark) .ba-account__dropdown {
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  }
+  :global(html.lp-dark) .ba-account__item--danger {
+    color: #f87171;
   }
 </style>
 
@@ -157,6 +177,9 @@ const initial = displayName.charAt(0).toUpperCase();
     const toggle = document.getElementById('ba-account-toggle');
     const dropdown = document.getElementById('ba-account-dropdown');
     const signOutBtn = document.getElementById('ba-signout-btn');
+    const nameEl = document.getElementById('ba-account-name');
+    const handleEl = document.getElementById('ba-account-handle');
+    const emailEl = document.getElementById('ba-account-email');
 
     if (!root || !toggle || !dropdown) return;
 
@@ -178,6 +201,27 @@ const initial = displayName.charAt(0).toUpperCase();
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close();
+    });
+
+    authClient.onAuthChange((user) => {
+      if (!user) return;
+      const display = user.displayName || user.displayUsername || user.username || user.email || 'Account';
+      if (nameEl) nameEl.textContent = display;
+      if (emailEl && user.email) emailEl.textContent = user.email;
+      const handle = user.displayUsername || user.username;
+      if (handle) {
+        if (handleEl) {
+          handleEl.textContent = `@${handle}`;
+        } else if (nameEl?.parentElement) {
+          const div = document.createElement('div');
+          div.id = 'ba-account-handle';
+          div.className = 'ba-account__handle';
+          div.textContent = `@${handle}`;
+          nameEl.insertAdjacentElement('afterend', div);
+        }
+      }
+      const initialEl = toggle.querySelector('.ba-account__initial');
+      if (initialEl) initialEl.textContent = display.charAt(0).toUpperCase();
     });
 
     signOutBtn?.addEventListener('click', async () => {

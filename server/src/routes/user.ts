@@ -6,10 +6,42 @@ import { updateUserUsage } from '../services/usage.service.js';
 import { evaluateAbuseSignals } from '../services/moderation.service.js';
 import { getSecurityConfig } from '../services/config.service.js';
 import { rateLimiter } from '../services/rate-limit.service.js';
+import { getActiveAuthProviderName, getAuthProvider } from '../auth/resolver.js';
 
 const securityConfig = getSecurityConfig();
 
 export const userRoutes = Router();
+
+userRoutes.post('/api/user/set-password', async (req, res) => {
+  if (getActiveAuthProviderName() !== 'better-auth') {
+    res.status(400).json({ error: 'Setting a local password is only supported with Better Auth.' });
+    return;
+  }
+
+  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+  if (newPassword.length < 8) {
+    res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    return;
+  }
+  if (newPassword.length > 128) {
+    res.status(400).json({ error: 'Password must be at most 128 characters long.' });
+    return;
+  }
+
+  try {
+    const provider = await getAuthProvider();
+    if (typeof (provider as any).setPassword !== 'function') {
+      res.status(400).json({ error: 'Provider does not support setting a local password.' });
+      return;
+    }
+    await (provider as any).setPassword(req.headers, newPassword);
+    res.json({ success: true });
+  } catch (err: any) {
+    const status = err?.statusCode || (err?.body?.code === 'PASSWORD_ALREADY_SET' ? 400 : 500);
+    const msg = err?.body?.message || err?.message || 'Failed to set password.';
+    res.status(status).json({ error: msg, code: err?.body?.code });
+  }
+});
 
 userRoutes.get('/api/user/status', async (req, res) => {
   const rateResult = rateLimiter.check(`login:${req.userId}`, { limit: securityConfig.loginRateLimit, windowMs: 60 * 1000 });

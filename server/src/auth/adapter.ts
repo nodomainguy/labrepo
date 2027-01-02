@@ -5,8 +5,10 @@ export type AuthProviderName = 'clerk' | 'better-auth' | 'dev';
 export interface AuthUser {
   id: string;
   username: string;
+  displayUsername?: string;
   displayName: string;
   email?: string;
+  emailVerified?: boolean;
   avatarUrl: string;
   role: 'admin' | 'user';
 }

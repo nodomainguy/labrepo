@@ -47,9 +47,12 @@ export function createAuthMiddleware(): MiddlewareHandler {
               userId === CLERK_ADMIN_USER_ID;
             user = {
               id: data.user.id,
-              username: data.user.name || undefined,
-              displayName: data.user.name || undefined,
+              username: data.user.username || undefined,
+              displayUsername: data.user.displayUsername || undefined,
+              displayName: data.user.name || data.user.displayUsername || data.user.username || undefined,
               email: data.user.email || undefined,
+              emailVerified:
+                typeof data.user.emailVerified === 'boolean' ? data.user.emailVerified : undefined,
               avatarUrl: data.user.image || undefined,
               role: isAdmin ? 'admin' : 'user',
             };

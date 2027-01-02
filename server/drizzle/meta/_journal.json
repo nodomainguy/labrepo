@@ -64,6 +64,13 @@
       "when": 1798655318421,
       "tag": "0008_better_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798819381434,
+      "tag": "0009_better_auth_username",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { getAuthSession } from '../auth/guards';
 const session = getAuthSession(Astro.locals);
 const rawRedirect = Astro.url.searchParams.get('redirect') || '/dashboard';
 const redirectTo = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/dashboard';
+const authError = Astro.url.searchParams.get('error');
 
 if (session.userId || __LABREPO_AUTH_PROVIDER__ === 'dev') {
   return Astro.redirect(redirectTo);
@@ -20,6 +21,11 @@ if (__LABREPO_AUTH_PROVIDER__ === 'clerk') {
     <p class="font-mono text-caption text-muted mb-2" style="letter-spacing: 0.14em; text-transform: uppercase;">Identity</p>
     <h1 class="text-display-lg mb-3">Sign in to labrepo</h1>
     <p class="text-lead text-muted mb-6" style="max-width: 440px;">Continue to your workspace and encrypted Peers.</p>
+    {authError && (
+      <p class="font-mono text-caption text-danger mb-4" role="alert">
+        Sign-in could not be completed ({authError}). Please try again.
+      </p>
+    )}
     <button type="button" class="btn btn--primary" id="open-login-btn" data-redirect={redirectTo}>
       Open Sign In
     </button>

@@ -84,7 +84,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             <div class="relative w-8 h-8">
               <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                 <!-- Background Circle -->
-                <circle cx="18" cy="18" r="16" fill="none" class="stroke-current text-zinc-200" stroke-width="3.5"></circle>
+                <circle cx="18" cy="18" r="16" fill="none" class="stroke-current" style="color: var(--color-divider);" stroke-width="3.5"></circle>
                 <!-- Progress Circle -->
                 <circle id="progress-circle" cx="18" cy="18" r="16" fill="none" class="stroke-current text-primary" stroke-width="3.5" stroke-dasharray="100" stroke-dashoffset="100" stroke-linecap="round" style="transition: stroke-dashoffset 0.2s ease;"></circle>
               </svg>
@@ -165,7 +165,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
               <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <span class="text-display-lg text-muted"><i class="bi bi-flask"></i></span>
                 <div class="card-actions flex gap-2 shrink-0" onclick="event.stopPropagation();">
-                  <button class="btn btn--ghost btn-delete-work btn--sm" data-id="${work.id}" data-title="${work.title}" title="Delete" style="color: #ff3b30;"><i class="bi bi-trash3"></i></button>
+                  <button class="btn btn--ghost btn-delete-work btn--sm" data-id="${work.id}" data-title="${work.title}" title="Delete" style="color: var(--color-danger);"><i class="bi bi-trash3"></i></button>
                 </div>
               </div>
               <h3 class="text-body-strong mb-2">${work.title}</h3>
@@ -444,7 +444,7 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         transition: width 0.3s ease;
       }
 
-      .text-danger { color: #ff3b30; }
+      .text-danger { color: var(--color-danger); }
       .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .py-2 { padding-top: 8px; padding-bottom: 8px; }
       .mr-4 { margin-right: 17px; }

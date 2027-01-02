@@ -2,14 +2,26 @@
 import { loadEnv } from 'vite';
 
 const env = loadEnv(import.meta.env.MODE, process.cwd(), '');
-const hasGoogle = Boolean(
-  (process.env.GOOGLE_AUTH_CLIENT_ID || env.GOOGLE_AUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
-    (process.env.GOOGLE_AUTH_CLIENT_SECRET || env.GOOGLE_AUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
-);
-const hasGithub = Boolean(
-  (process.env.GITHUB_CLIENT_ID || env.GITHUB_CLIENT_ID) &&
-    (process.env.GITHUB_CLIENT_SECRET || env.GITHUB_CLIENT_SECRET)
-);
+
+function readFlag(key: string): boolean {
+  const val = (process.env[key] || env[key] || '').trim().toLowerCase();
+  if (val === 'false' || val === '0' || val === 'off' || val === 'no') return false;
+  return true;
+}
+
+const hasGoogle =
+  readFlag('GOOGLE_AUTH_ENABLED') &&
+  Boolean(
+    (process.env.GOOGLE_AUTH_CLIENT_ID || env.GOOGLE_AUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID) &&
+      (process.env.GOOGLE_AUTH_CLIENT_SECRET || env.GOOGLE_AUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET)
+  );
+const hasGithub =
+  readFlag('GITHUB_AUTH_ENABLED') &&
+  Boolean(
+    (process.env.GITHUB_CLIENT_ID || env.GITHUB_CLIENT_ID || process.env.GITHUB_AUTH_CLIENT_ID || env.GITHUB_AUTH_CLIENT_ID) &&
+      (process.env.GITHUB_CLIENT_SECRET || env.GITHUB_CLIENT_SECRET || process.env.GITHUB_AUTH_CLIENT_SECRET || env.GITHUB_AUTH_CLIENT_SECRET)
+  );
+const hasAnyOAuth = hasGoogle || hasGithub;
 ---
 
 <div
@@ -44,9 +56,39 @@ const hasGithub = Boolean(
         <input id="ba-name-input" name="name" type="text" autocomplete="name" placeholder="Ada Lovelace" />
       </div>
 
-      <div class="ba-field">
-        <label for="ba-email-input">Email address</label>
-        <input id="ba-email-input" name="email" type="email" autocomplete="email" required placeholder="you@university.edu" />
+      <div id="ba-username-field" class="ba-field" hidden>
+        <label for="ba-username-input">Username</label>
+        <div class="ba-input-prefix-wrap">
+          <span class="ba-input-prefix" aria-hidden="true">@</span>
+          <input
+            id="ba-username-input"
+            name="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            minlength="3"
+            maxlength="24"
+            placeholder="ada_lovelace"
+          />
+        </div>
+        <div id="ba-username-status" class="ba-field-status" data-state="idle" aria-live="polite">
+          3–24 chars: letters, numbers, dots, or underscores.
+        </div>
+      </div>
+
+      <div id="ba-email-field" class="ba-field">
+        <label id="ba-email-label" for="ba-email-input">Email or username</label>
+        <input
+          id="ba-email-input"
+          name="identifier"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          placeholder="you@university.edu or ada_lovelace"
+        />
       </div>
 
       <div class="ba-field">
@@ -59,23 +101,19 @@ const hasGithub = Boolean(
       </button>
     </form>
 
-    {(hasGoogle || hasGithub) && (
-      <div class="ba-oauth-section">
-        <div class="ba-oauth-divider"><span>OR CONTINUE WITH</span></div>
-        <div class="ba-oauth-grid">
-          {hasGoogle && (
-            <button type="button" class="ba-oauth-btn" data-ba-social="google">
-              Continue with Google
-            </button>
-          )}
-          {hasGithub && (
-            <button type="button" class="ba-oauth-btn" data-ba-social="github">
-              Continue with GitHub
-            </button>
-          )}
-        </div>
+    <div id="ba-oauth-section" class="ba-oauth-section" hidden={!hasAnyOAuth}>
+      <div class="ba-oauth-divider"><span>OR CONTINUE WITH</span></div>
+      <div class="ba-oauth-grid">
+        <button type="button" class="ba-oauth-btn" data-ba-social="google" hidden={!hasGoogle}>
+          <i class="bi bi-google" aria-hidden="true"></i>
+          <span>Continue with Google</span>
+        </button>
+        <button type="button" class="ba-oauth-btn" data-ba-social="github" hidden={!hasGithub}>
+          <i class="bi bi-github" aria-hidden="true"></i>
+          <span>Continue with GitHub</span>
+        </button>
       </div>
-    )}
+    </div>
   </div>
 </div>
 
@@ -84,7 +122,7 @@ const hasGithub = Boolean(
     position: fixed;
     inset: 0;
     z-index: 100000;
-    background: rgba(9, 9, 11, 0.52);
+    background: rgba(9, 9, 11, 0.56);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -97,18 +135,19 @@ const hasGithub = Boolean(
   .ba-modal-card {
     position: relative;
     width: 100%;
-    max-width: 420px;
-    background: #ffffff;
-    color: #09090b;
-    border: 1px solid #09090b;
+    max-width: 430px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    background: var(--color-surface, #ffffff);
+    color: var(--color-ink, #09090b);
+    border: 1px solid var(--color-ink, #09090b);
     padding: 28px 26px 24px;
-    box-shadow: 0 24px 60px rgba(9, 9, 11, 0.2);
+    box-shadow: 0 24px 60px rgba(9, 9, 11, 0.22);
     font-family: Inter, system-ui, sans-serif;
   }
-  :global(.lp-dark) .ba-modal-card {
-    background: #111113;
-    color: #fafafa;
-    border-color: #27272a;
+  :global(html.lp-dark) .ba-modal-card {
+    border-color: var(--color-divider, #27272a);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   }
   .ba-modal-close {
     position: absolute;
@@ -118,70 +157,64 @@ const hasGithub = Boolean(
     height: 30px;
     border: 1px solid transparent;
     background: transparent;
-    color: inherit;
+    color: var(--color-ink);
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
   }
   .ba-modal-close:hover {
-    border-color: #e4e4e7;
-    background: #f4f4f5;
-    color: #09090b;
+    border-color: var(--color-divider);
+    background: var(--color-surface-tile);
   }
   .ba-modal-kicker {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.14em;
-    color: #dc2626;
+    color: var(--color-primary, #dc2626);
   }
   .ba-modal-title {
     margin: 6px 0 4px;
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.03em;
+    color: var(--color-ink);
   }
   .ba-modal-sub {
     margin: 0 0 18px;
     font-size: 13px;
-    color: #52525b;
-  }
-  :global(.lp-dark) .ba-modal-sub {
-    color: #a1a1aa;
+    color: var(--color-ink-muted, #52525b);
   }
   .ba-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border: 1px solid #e4e4e7;
+    border: 1px solid var(--color-divider, #e4e4e7);
     margin-bottom: 16px;
-  }
-  :global(.lp-dark) .ba-tabs {
-    border-color: #27272a;
   }
   .ba-tab {
     padding: 9px 10px;
     border: none;
     background: transparent;
-    color: #52525b;
+    color: var(--color-ink-muted, #52525b);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
   }
   .ba-tab.is-active {
-    background: #09090b;
-    color: #fafafa;
-  }
-  :global(.lp-dark) .ba-tab.is-active {
-    background: #fafafa;
-    color: #09090b;
+    background: var(--color-ink, #09090b);
+    color: var(--color-surface, #fafafa);
   }
   .ba-error {
     margin-bottom: 12px;
     padding: 9px 11px;
     border: 1px solid #dc2626;
-    background: #fef2f2;
+    background: rgba(220, 38, 38, 0.08);
     color: #991b1b;
     font-size: 12.5px;
+  }
+  :global(html.lp-dark) .ba-error {
+    color: #fca5a5;
+    background: rgba(220, 38, 38, 0.16);
   }
   .ba-form {
     display: flex;
@@ -199,38 +232,78 @@ const hasGithub = Boolean(
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #52525b;
-  }
-  :global(.lp-dark) .ba-field label {
-    color: #a1a1aa;
+    color: var(--color-ink-muted, #52525b);
   }
   .ba-field input {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #d4d4d8;
-    background: #ffffff;
-    color: #09090b;
+    border: 1px solid var(--color-divider, #d4d4d8);
+    background: var(--color-surface, #ffffff);
+    color: var(--color-ink, #09090b);
     font-size: 14px;
     border-radius: 0;
     outline: none;
   }
-  :global(.lp-dark) .ba-field input {
-    background: #18181b;
-    border-color: #3f3f46;
-    color: #fafafa;
-  }
   .ba-field input:focus {
-    border-color: #09090b;
+    border-color: var(--color-ink, #09090b);
   }
-  :global(.lp-dark) .ba-field input:focus {
-    border-color: #fafafa;
+  .ba-input-prefix-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--color-divider, #d4d4d8);
+    background: var(--color-surface, #ffffff);
+  }
+  .ba-input-prefix-wrap:focus-within {
+    border-color: var(--color-ink, #09090b);
+  }
+  .ba-input-prefix {
+    display: grid;
+    place-items: center;
+    padding: 0 10px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+    background: var(--color-surface-tile);
+    border-right: 1px solid var(--color-divider);
+  }
+  .ba-input-prefix-wrap input {
+    border: none;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+  }
+  .ba-input-prefix-wrap input:focus {
+    outline: none;
+  }
+  .ba-field-status {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--color-ink-muted);
+  }
+  .ba-field-status[data-state='checking'] {
+    color: var(--color-ink-muted);
+  }
+  .ba-field-status[data-state='available'] {
+    color: var(--color-success, #047857);
+  }
+  .ba-field-status[data-state='taken'],
+  .ba-field-status[data-state='invalid'],
+  .ba-field-status[data-state='error'] {
+    color: #dc2626;
+  }
+  :global(html.lp-dark) .ba-field-status[data-state='taken'],
+  :global(html.lp-dark) .ba-field-status[data-state='invalid'],
+  :global(html.lp-dark) .ba-field-status[data-state='error'] {
+    color: #f87171;
   }
   .ba-submit {
     margin-top: 4px;
     width: 100%;
     padding: 11px 14px;
-    border: 1px solid #dc2626;
-    background: #dc2626;
+    border: 1px solid var(--color-primary, #dc2626);
+    background: var(--color-primary, #dc2626);
     color: #ffffff;
     font-size: 13.5px;
     font-weight: 700;
@@ -238,8 +311,8 @@ const hasGithub = Boolean(
     border-radius: 0;
   }
   .ba-submit:hover:not(:disabled) {
-    background: #b91c1c;
-    border-color: #b91c1c;
+    background: var(--color-primary-hover, #b91c1c);
+    border-color: var(--color-primary-hover, #b91c1c);
   }
   .ba-submit:disabled {
     opacity: 0.6;
@@ -248,6 +321,9 @@ const hasGithub = Boolean(
   .ba-oauth-section {
     margin-top: 16px;
   }
+  .ba-oauth-section[hidden] {
+    display: none;
+  }
   .ba-oauth-divider {
     display: flex;
     align-items: center;
@@ -255,14 +331,14 @@ const hasGithub = Boolean(
     margin-bottom: 12px;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 10px;
-    color: #71717a;
+    color: var(--color-ink-muted);
   }
   .ba-oauth-divider::before,
   .ba-oauth-divider::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: #e4e4e7;
+    background: var(--color-divider);
   }
   .ba-oauth-grid {
     display: flex;
@@ -271,21 +347,38 @@ const hasGithub = Boolean(
   }
   .ba-oauth-btn {
     width: 100%;
-    padding: 9px 12px;
-    border: 1px solid #d4d4d8;
-    background: #fafafa;
-    color: #09090b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-divider, #d4d4d8);
+    background: var(--color-surface-tile, #fafafa);
+    color: var(--color-ink, #09090b);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
   }
-  .ba-oauth-btn:hover {
-    border-color: #09090b;
+  .ba-oauth-btn[hidden] {
+    display: none;
+  }
+  .ba-oauth-btn:hover:not(:disabled) {
+    border-color: var(--color-ink, #09090b);
+  }
+  .ba-oauth-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 </style>
 
 <script>
-  import { baClient } from '../client';
+  import { baClient, fetchBetterAuthProviders } from '../client';
+  import {
+    createUsernameAvailabilityChecker,
+    mapUsernameErrorCode,
+    normalizeUsername,
+    type UsernameCheckState,
+  } from './usernameCheck';
 
   const modal = document.getElementById('ba-auth-modal') as HTMLElement | null;
   const closeBtn = document.getElementById('ba-auth-close');
@@ -294,13 +387,22 @@ const hasGithub = Boolean(
   const form = document.getElementById('ba-auth-form') as HTMLFormElement | null;
   const nameField = document.getElementById('ba-name-field');
   const nameInput = document.getElementById('ba-name-input') as HTMLInputElement | null;
+  const usernameField = document.getElementById('ba-username-field');
+  const usernameInput = document.getElementById('ba-username-input') as HTMLInputElement | null;
+  const usernameStatusEl = document.getElementById('ba-username-status');
+  const emailLabel = document.getElementById('ba-email-label');
   const emailInput = document.getElementById('ba-email-input') as HTMLInputElement | null;
   const passwordInput = document.getElementById('ba-password-input') as HTMLInputElement | null;
   const submitBtn = document.getElementById('ba-submit-btn') as HTMLButtonElement | null;
   const errorEl = document.getElementById('ba-auth-error');
+  const oauthSection = document.getElementById('ba-oauth-section') as HTMLElement | null;
+  const googleBtn = document.querySelector('[data-ba-social="google"]') as HTMLButtonElement | null;
+  const githubBtn = document.querySelector('[data-ba-social="github"]') as HTMLButtonElement | null;
 
   let mode: 'sign-in' | 'sign-up' = 'sign-in';
   let redirectTo = '/dashboard';
+  let usernameState: UsernameCheckState = 'idle';
+  let providersSynced = false;
 
   function showError(msg: string) {
     if (!errorEl) return;
@@ -314,6 +416,43 @@ const hasGithub = Boolean(
     errorEl.hidden = true;
   }
 
+  function syncSubmitAvailability() {
+    if (!submitBtn) return;
+    if (mode === 'sign-up') {
+      const blocked =
+        usernameState === 'checking' ||
+        usernameState === 'taken' ||
+        usernameState === 'invalid';
+      submitBtn.disabled = blocked;
+    } else {
+      submitBtn.disabled = false;
+    }
+  }
+
+  const usernameChecker = createUsernameAvailabilityChecker({
+    onStateChange: (res) => {
+      usernameState = res.state;
+      if (usernameStatusEl) {
+        usernameStatusEl.dataset.state = res.state;
+        usernameStatusEl.textContent =
+          res.message || '3–24 chars: letters, numbers, dots, or underscores.';
+      }
+      syncSubmitAvailability();
+    },
+  });
+
+  async function syncSocialProviders() {
+    if (providersSynced) return;
+    providersSynced = true;
+    const meta = await fetchBetterAuthProviders();
+    if (!meta) return;
+    if (googleBtn) googleBtn.hidden = !meta.social.google;
+    if (githubBtn) githubBtn.hidden = !meta.social.github;
+    if (oauthSection) {
+      oauthSection.hidden = !meta.social.google && !meta.social.github;
+    }
+  }
+
   function setMode(next: 'sign-in' | 'sign-up') {
     mode = next;
     clearError();
@@ -322,17 +461,38 @@ const hasGithub = Boolean(
     });
     if (next === 'sign-up') {
       if (titleEl) titleEl.textContent = 'Create your account';
-      if (subEl) subEl.textContent = 'Start organizing labs and connect your Google Drive.';
+      if (subEl) subEl.textContent = 'Claim a unique username and start organizing labs.';
       if (nameField) nameField.hidden = false;
+      if (usernameField) usernameField.hidden = false;
+      if (emailLabel) emailLabel.textContent = 'Email address';
+      if (emailInput) {
+        emailInput.type = 'email';
+        emailInput.autocomplete = 'email';
+        emailInput.placeholder = 'you@university.edu';
+      }
       if (passwordInput) passwordInput.autocomplete = 'new-password';
       if (submitBtn) submitBtn.textContent = 'Create Account';
+      if (usernameInput?.value.trim()) {
+        usernameChecker.schedule(usernameInput.value);
+      } else {
+        usernameChecker.reset();
+      }
     } else {
+      usernameChecker.cancel();
       if (titleEl) titleEl.textContent = 'Sign in to labrepo';
-      if (subEl) subEl.textContent = 'Access your workspace and encrypted Peers.';
+      if (subEl) subEl.textContent = 'Use your email, username, or a connected account.';
       if (nameField) nameField.hidden = true;
+      if (usernameField) usernameField.hidden = true;
+      if (emailLabel) emailLabel.textContent = 'Email or username';
+      if (emailInput) {
+        emailInput.type = 'text';
+        emailInput.autocomplete = 'username';
+        emailInput.placeholder = 'you@university.edu or ada_lovelace';
+      }
       if (passwordInput) passwordInput.autocomplete = 'current-password';
       if (submitBtn) submitBtn.textContent = 'Sign In';
     }
+    syncSubmitAvailability();
   }
 
   function openModal(nextMode: 'sign-in' | 'sign-up' = 'sign-in', target = '/dashboard') {
@@ -340,16 +500,24 @@ const hasGithub = Boolean(
     redirectTo = target || '/dashboard';
     setMode(nextMode);
     modal.hidden = false;
+    void syncSocialProviders();
     setTimeout(() => (nextMode === 'sign-up' ? nameInput : emailInput)?.focus(), 30);
   }
 
   function closeModal() {
     if (!modal) return;
     modal.hidden = true;
+    usernameChecker.cancel();
     clearError();
   }
 
   (window as any).__labrepo_open_auth_modal = openModal;
+
+  usernameInput?.addEventListener('input', () => {
+    if (mode === 'sign-up') {
+      usernameChecker.schedule(usernameInput.value);
+    }
+  });
 
   document.addEventListener('click', (e) => {
     const trigger = (e.target as HTMLElement | null)?.closest('[data-ba-trigger]') as HTMLElement | null;
@@ -378,10 +546,22 @@ const hasGithub = Boolean(
   document.querySelectorAll('[data-ba-social]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const provider = btn.getAttribute('data-ba-social') as 'google' | 'github';
+      const buttonEl = btn as HTMLButtonElement;
+      buttonEl.disabled = true;
+      clearError();
       try {
-        await baClient.signIn.social({ provider, callbackURL: redirectTo });
+        const res = await baClient.signIn.social({
+          provider,
+          callbackURL: redirectTo,
+          errorCallbackURL: `/login?error=${encodeURIComponent(`${provider}_auth_failed`)}&redirect=${encodeURIComponent(redirectTo)}`,
+        });
+        if ((res as any)?.error) {
+          showError((res as any).error.message || `Failed to start ${provider} sign-in.`);
+          buttonEl.disabled = false;
+        }
       } catch (err: any) {
         showError(err?.message || `Failed to start ${provider} sign-in.`);
+        buttonEl.disabled = false;
       }
     });
   });
@@ -390,28 +570,89 @@ const hasGithub = Boolean(
     e.preventDefault();
     clearError();
 
-    const email = emailInput?.value.trim() || '';
+    const identifier = emailInput?.value.trim() || '';
     const password = passwordInput?.value || '';
-    const name = nameInput?.value.trim() || email.split('@')[0] || 'Student';
 
-    if (!email || !password) {
-      showError('Please enter your email and password.');
+    if (!identifier || !password) {
+      showError(
+        mode === 'sign-up'
+          ? 'Please enter your email and password.'
+          : 'Please enter your email or username and password.'
+      );
+      return;
+    }
+
+    if (mode === 'sign-up') {
+      const rawUsername = usernameInput?.value.trim() || '';
+      if (!rawUsername) {
+        showError('Please choose a username.');
+        usernameInput?.focus();
+        return;
+      }
+      const check = await usernameChecker.checkNow(rawUsername);
+      if (check.state !== 'available') {
+        showError(check.message || 'Please choose an available username.');
+        usernameInput?.focus();
+        return;
+      }
+
+      const name = nameInput?.value.trim() || check.normalized;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating account...';
+      }
+
+      try {
+        const result = await baClient.signUp.email({
+          name,
+          username: check.normalized,
+          displayUsername: rawUsername,
+          email: identifier,
+          password,
+          callbackURL: redirectTo,
+        });
+
+        if ((result as any)?.error) {
+          const err = (result as any).error;
+          if (err?.code?.includes('USERNAME')) {
+            showError(mapUsernameErrorCode(err));
+            void usernameChecker.checkNow(rawUsername);
+          } else {
+            showError(err.message || 'Could not create account.');
+          }
+          return;
+        }
+
+        window.location.href = redirectTo;
+      } catch (err: any) {
+        showError(err?.message || 'Unable to create account right now.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.textContent = 'Create Account';
+          syncSubmitAvailability();
+        }
+      }
       return;
     }
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = mode === 'sign-up' ? 'Creating account...' : 'Signing in...';
+      submitBtn.textContent = 'Signing in...';
     }
 
     try {
-      const result =
-        mode === 'sign-up'
-          ? await baClient.signUp.email({ name, email, password, callbackURL: redirectTo })
-          : await baClient.signIn.email({ email, password, callbackURL: redirectTo });
+      const isEmail = identifier.includes('@');
+      const result = isEmail
+        ? await baClient.signIn.email({ email: identifier, password, callbackURL: redirectTo })
+        : await baClient.signIn.username({
+            username: normalizeUsername(identifier),
+            password,
+            callbackURL: redirectTo,
+          });
 
       if ((result as any)?.error) {
-        showError((result as any).error.message || 'Authentication failed.');
+        const err = (result as any).error;
+        showError(err.message || 'Invalid credentials.');
         return;
       }
 
@@ -421,7 +662,7 @@ const hasGithub = Boolean(
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = mode === 'sign-up' ? 'Create Account' : 'Sign In';
+        submitBtn.textContent = 'Sign In';
       }
     }
   });

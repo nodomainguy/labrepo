@@ -43,53 +43,61 @@ export default function AnnouncementBanner() {
     <div style={{ position: 'relative', zIndex: 'var(--z-announcement)' }}>
       {visible.map((a) => {
         const colors: Record<string, { bg: string; accent: string; icon: string }> = {
-          info: { bg: '#ffffff', accent: '#1d4ed8', icon: 'bi-info-circle-fill' },
-          success: { bg: '#ecfdf5', accent: '#047857', icon: 'bi-check-circle-fill' },
-          warning: { bg: '#fffbeb', accent: '#b45309', icon: 'bi-exclamation-triangle-fill' },
-          critical: { bg: '#fef2f2', accent: '#dc2626', icon: 'bi-exclamation-octagon-fill' },
+          info: { bg: 'var(--color-surface)', accent: '#3b82f6', icon: 'bi-info-circle-fill' },
+          success: { bg: 'rgba(16, 185, 129, 0.1)', accent: 'var(--color-success)', icon: 'bi-check-circle-fill' },
+          warning: { bg: 'rgba(245, 158, 11, 0.1)', accent: 'var(--color-warning)', icon: 'bi-exclamation-triangle-fill' },
+          critical: { bg: 'rgba(220, 38, 38, 0.1)', accent: 'var(--color-danger)', icon: 'bi-exclamation-octagon-fill' },
         };
         const c = colors[a.type] || colors.info;
         return (
-          <div key={a.id} style={{
-            width: '100%',
-            background: c.bg,
-            borderBottom: '1px solid #e4e4e7',
-            borderLeft: `4px solid ${c.accent}`,
-            padding: '10px 16px',
-            fontSize: '0.85rem',
-          }}>
-            <div style={{
-              display: 'flex',
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              maxWidth: '1240px',
-              margin: '0 auto',
-            }}>
+          <div
+            key={a.id}
+            style={{
+              width: '100%',
+              background: `linear-gradient(${c.bg}, ${c.bg}), var(--color-surface)`,
+              borderBottom: '1px solid var(--color-divider)',
+              borderLeft: `4px solid ${c.accent}`,
+              padding: '10px 16px',
+              fontSize: '0.85rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                maxWidth: '1240px',
+                margin: '0 auto',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', flex: '1 1 200px', minWidth: 0 }}>
                 <i className={`bi ${c.icon}`} style={{ fontSize: '1rem', marginTop: '2px', flexShrink: 0, color: c.accent }}></i>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                  <span style={{ fontWeight: 700, color: '#09090b', letterSpacing: '-0.01em' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--color-ink)', letterSpacing: '-0.01em' }}>
                     {a.title}
                   </span>
-                  <span style={{ color: '#3f3f46', lineHeight: 1.45 }}>
+                  <span style={{ color: 'var(--color-ink-muted)', lineHeight: 1.45 }}>
                     {a.message}
                   </span>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, marginLeft: 'auto' }}>
                 {a.url && (
-                  <a href={a.url} target="_blank" rel="noopener noreferrer"
+                  <a
+                    href={a.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
                       padding: '5px 12px',
-                      background: '#09090b',
-                      border: '1px solid #09090b',
-                      color: '#ffffff',
+                      background: 'var(--color-ink)',
+                      border: '1px solid var(--color-ink)',
+                      color: 'var(--color-surface)',
                       fontWeight: 600,
                       fontSize: '0.78rem',
                       textDecoration: 'none',
@@ -102,7 +110,15 @@ export default function AnnouncementBanner() {
                 )}
                 <button
                   onClick={() => setDismissed((prev) => new Set(prev).add(a.id))}
-                  style={{ background: 'none', border: '1px solid transparent', cursor: 'pointer', padding: '4px 6px', color: '#52525b', display: 'flex', alignItems: 'center' }}
+                  style={{
+                    background: 'none',
+                    border: '1px solid transparent',
+                    cursor: 'pointer',
+                    padding: '4px 6px',
+                    color: 'var(--color-ink-muted)',
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
                   aria-label="Dismiss"
                 >
                   <i className="bi bi-x-lg" style={{ fontSize: '0.85rem' }}></i>
