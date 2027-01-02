@@ -51,7 +51,13 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   mp4: 'video/mp4',
   webm: 'video/webm',
   ogg: 'video/ogg',
+  mov: 'video/quicktime',
   mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+  opus: 'audio/opus',
   env: 'text/plain',
   sh: 'application/x-sh',
   bat: 'application/x-msdownload',
@@ -76,6 +82,8 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  heic: 'image/heic',
+  heif: 'image/heif',
   svg: 'image/svg+xml',
 };
 

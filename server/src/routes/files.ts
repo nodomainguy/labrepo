@@ -198,9 +198,10 @@ export function createFileRoutes(resolveStorage: StorageResolverFn) {
 
       const origin = resolveAllowedUploadOrigin(req.headers);
       if (!origin) {
-        res.status(403).json({
-          error: 'Request origin is not allowed for direct Google Drive uploads.',
-        });
+        // Never send an untrusted origin to Google Drive; fall back safely to
+        // same-origin disk-backed server streaming (e.g., LAN/mobile dev hosts).
+        console.warn('[uploads/init] Origin not in CORS allowlist, falling back to server streaming mode:', req.headers.origin || req.headers.referer || '(none)');
+        res.json({ mode: 'server' });
         return;
       }
 
@@ -282,6 +283,7 @@ export function createFileRoutes(resolveStorage: StorageResolverFn) {
           });
         }
       } catch (err) {
+        console.error('[uploads/init] Failed to initialize direct upload batch:', err);
         // Best-effort abort for any rows already created in this batch
         for (const row of createdPendingRows) {
           await db

@@ -262,7 +262,6 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
         fileInput.addEventListener('change', () => {
           if (fileInput.files) {
             handleFiles(Array.from(fileInput.files));
-            fileInput.value = '';
           }
         });
 

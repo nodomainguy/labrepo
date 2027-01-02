@@ -357,9 +357,8 @@ export function createShareRoutes(resolveStorage: StorageResolverFn) {
 
     const origin = resolveAllowedUploadOrigin(req.headers);
     if (!origin) {
-      return res.status(403).json({
-        error: 'Request origin is not allowed for direct Google Drive uploads.',
-      });
+      console.warn('[shares/upload/init] Origin not in CORS allowlist, falling back to server streaming mode:', req.headers.origin || req.headers.referer || '(none)');
+      return res.json({ mode: 'server' });
     }
 
     const dest = await resolveShareDestination(db, uploaderId, friendId, destinationSubjectId);

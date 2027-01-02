@@ -110,7 +110,7 @@ export function isRunnableExt(ext: string): boolean {
 
 export const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif', 'ico']);
 export const DOC_EXTS = new Set(['pdf', 'docx', 'xlsx', 'xls', 'csv']);
-export const VIDEO_EXTS = new Set(['mp4', 'webm', 'ogg', 'mp3']);
+export const VIDEO_EXTS = new Set(['mp4', 'webm', 'ogg', 'mov', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'opus']);
 
 export const LANG_MAP: Record<string, string> = {
   py: 'python', js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',

@@ -716,7 +716,6 @@ const maxUploadSizeMb = Math.round(parseInt(env.MAX_UPLOAD_SIZE || '1073741824',
             }
 
             selectedFiles = [...selectedFiles, ...pickedFiles];
-            fileInput.value = '';
             renderSelected();
           }
         });

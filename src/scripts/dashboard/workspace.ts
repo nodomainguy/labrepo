@@ -2011,8 +2011,9 @@ export async function initDashboardWorkspace() {
   });
   qFileInput.addEventListener('change', () => {
     if (qFileInput.files?.length) {
+      // Do not clear qFileInput.value here: clearing resets lazy content:// File
+      // handles on some Android Chrome / WebView builds before upload starts.
       qSelectedFiles = [...qSelectedFiles, ...Array.from(qFileInput.files)];
-      qFileInput.value = '';
       renderQuickSelectedFiles();
     }
   });
@@ -2102,6 +2103,7 @@ export async function initDashboardWorkspace() {
       qSaveBtn.disabled = false;
       qSaveBtn.textContent = 'Upload';
       qProgressWrap.style.display = 'none';
+      qFileInput.value = '';
     }
   });
 }

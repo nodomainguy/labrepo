@@ -540,7 +540,13 @@ export class InspectorController {
             mp4: 'video/mp4',
             webm: 'video/webm',
             ogg: 'video/ogg',
+            mov: 'video/quicktime',
             mp3: 'audio/mpeg',
+            m4a: 'audio/mp4',
+            aac: 'audio/aac',
+            wav: 'audio/wav',
+            flac: 'audio/flac',
+            opus: 'audio/opus',
           };
           this.currentVideoPlayer = videojs(videoEl, {
             controls: true,

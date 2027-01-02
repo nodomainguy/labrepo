@@ -536,7 +536,10 @@ export const api = {
       }
     };
 
-    const workerCount = Math.min(DIRECT_UPLOAD_CONCURRENCY, uploads.length);
+    const isMobileClient =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768);
+    const workerCount = Math.min(isMobileClient ? 1 : DIRECT_UPLOAD_CONCURRENCY, uploads.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
     const allUploadIds = uploads.map((u) => u.uploadId);
